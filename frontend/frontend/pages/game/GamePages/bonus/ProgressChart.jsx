@@ -30,13 +30,13 @@ const ScoreGraph = ({ gameData, labels }) => {
         fill: true,
         label: 'Score-XP',
         data: gameData, // Vos données de score ici
-        borderColor: '#360A71',
-        backgroundColor: '#370a715c',
-        tension: 0.4,
-        pointRadius: 14,
-        pointBackgroundColor: '#fff',
-        pointBorderColor: '#000',
-        pointHoverRadius: 20,
+        borderColor: '#00f0ff',
+        backgroundColor: 'rgba(0, 240, 255, 0.14)',
+        tension: 0.35,
+        pointRadius: 5,
+        pointBackgroundColor: '#fcee0a',
+        pointBorderColor: '#05060b',
+        pointHoverRadius: 9,
       },
     ],
   };
@@ -47,10 +47,10 @@ const ScoreGraph = ({ gameData, labels }) => {
       y: {
         beginAtZero: true,
         grid: {
-          color: '#00000025',
+          color: 'rgba(148, 163, 184, 0.16)',
         },
         ticks: {
-          color: '#000',
+          color: '#cbd5e1',
           font: {
             size: 12,
           },
@@ -61,7 +61,7 @@ const ScoreGraph = ({ gameData, labels }) => {
           display: false,
         },
         ticks: {
-          color: '#000',
+          color: '#cbd5e1',
           font: {
             size: 12,
           },
@@ -73,9 +73,9 @@ const ScoreGraph = ({ gameData, labels }) => {
         display: true,
         position: 'top',
         labels: {
-          color: '#000',
+          color: '#f8fafc',
           font: {
-            size: 18,
+            size: 15,
           },
         },
       },
@@ -84,13 +84,16 @@ const ScoreGraph = ({ gameData, labels }) => {
 
   return (
     <div style={{ 
-      backgroundColor: '#F4F5FA', 
+      backgroundColor: 'rgba(11, 14, 28, 0.90)', 
       padding: '20px',
       width: '100%',
       maxWidth: '800px',
+      boxSizing: 'border-box',
       margin: '0 auto',
-      boxShadow: '1px 3px 5px rgba(0, 0, 0, 0.3)',
-      borderRadius: '10px',
+      boxShadow: '0 12px 32px rgba(0, 0, 0, 0.65), 0 0 20px rgba(0, 240, 255, 0.14)',
+      border: '1px solid rgba(0, 240, 255, 0.35)',
+      borderTop: '2px solid #fcee0a',
+      clipPath: 'polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px))',
     }}>
       <Line data={data} options={options} />
     </div>

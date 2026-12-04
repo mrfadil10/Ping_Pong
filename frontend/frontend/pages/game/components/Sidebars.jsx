@@ -1,7 +1,7 @@
 import React from 'react';
 import Logo from "../../../assets/pong_logo.png"
 import { Link } from 'react-router-dom';
-import "../../../style/sidebar.css"
+import "./sidebar.css"
 
 function Sidebars() {
   return (

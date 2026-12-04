@@ -1,63 +1,70 @@
 import React, { useState, useEffect } from "react";
 import api from "../api";
-import { useParams } from "react-router-dom";
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
-import { Navigate, useNavigate } from "react-router-dom"
-import "../style/Friends.css"
+import { toast } from 'react-toastify';
+import "../style/Friends.css";
 import { Link } from "react-router-dom";
 
-
-import { useData } from '../DatasContext';
-
-function FriendBlock({friendusername}) {
-    const {user} = useData();
-    
-    const [friends, setFriends] = useState([]);
-    const [Dfriends, setDFriends] = useState([]);
-    const [friendprofile, setFriendprofile] = useState([]);
+function FriendBlock({ friendusername, onUnblocked }) {
+    const [friendprofile, setFriendprofile] = useState(null);
+    const [busy, setBusy] = useState(false);
 
     useEffect(() => {
-        api
-            .get(`https://${window.location.hostname}/api/friend_profile/${friendusername}/`)
+        if (!friendusername) return;
+        let cancelled = false;
+        api.get(`https://${window.location.hostname}/api/friend_profile/${encodeURIComponent(friendusername)}/`)
             .then((res) => {
-                setFriendprofile(res.data);
+                if (!cancelled) setFriendprofile(res.data);
             })
-            .catch((err) => {
-                toast.error("Error fetching friend profile");
+            .catch(() => {
+                if (!cancelled) toast.error("Error fetching friend profile");
             });
+        return () => {
+            cancelled = true;
+        };
     }, [friendusername]);
 
     const handleUnblock = () => {
-        if(friendusername)
-            {
-                api
-                    .post(`https://${window.location.hostname}/api/unblock_friend/${friendusername}/`)
-                    .then((res) => {
-                        toast.success(res.data.success);
-                    })
-                    .catch((err) => {
-                        toast.error("Error unblocking friend");
-                    });
-
-            }
+        if (!friendusername || busy) return;
+        setBusy(true);
+        api.post(`https://${window.location.hostname}/api/unblock_friend/${encodeURIComponent(friendusername)}/`)
+            .then((res) => {
+                toast.success(res.data?.success || "User unblocked.");
+                if (onUnblocked) onUnblocked(friendusername);
+            })
+            .catch((err) => {
+                toast.error(err?.response?.data?.error || "Error unblocking friend");
+            })
+            .finally(() => setBusy(false));
     };
-    const online_users = JSON.parse(localStorage.getItem("online_users"));
-    online_users?.map((online_user) => {
-        if(friendusername === online_user)
-            friendprofile.is_online = true;
-      });
+
+    let onlineUsers = [];
+    try {
+        onlineUsers = JSON.parse(localStorage.getItem("online_users") || "[]") || [];
+    } catch {
+        onlineUsers = [];
+    }
+    const isOnline = Boolean(friendprofile?.is_online || onlineUsers.includes(friendusername));
+    const displayName = friendprofile?.username || friendusername;
+    const rawImg = friendprofile?.profile_image;
+    const avatarSrc = rawImg
+        ? (rawImg.startsWith("http") ? rawImg : `${rawImg.startsWith("/") ? "" : "/media/"}${rawImg}`)
+        : "/media/profile_images/default_profile_image.jpg";
+
     return (
         <div className="friends">
             <div className="users">
                 <div className="on">
-                    <img src={friendprofile.profile_image} alt="Profile" className="image" style={{ width: "50px", height: "50px" }}/>
-                    <div className={friendprofile.is_online ? 'online' : 'offline'}></div>
+                    <img src={avatarSrc} alt={displayName} className="image" style={{ width: "50px", height: "50px" }} />
+                    <div className={isOnline ? 'online' : 'offline'}></div>
                 </div>
-                <h1><Link to={`/friend_profile/${friendusername}`} className="fname" style={{ textDecoration: 'none' }}>{friendprofile.username}</Link></h1>
+                <h1>
+                    <Link to={`/friend_profile/${encodeURIComponent(friendusername)}`} className="fname" style={{ textDecoration: 'none' }}>
+                        {displayName}
+                    </Link>
+                </h1>
             </div>
             <div className="option">
-                <div onClick={handleUnblock}><h1 className="remove">Unblock</h1></div>
+                <div onClick={handleUnblock}><h1 className="remove">{busy ? "Unblocking..." : "Unblock"}</h1></div>
             </div>
         </div>
     );

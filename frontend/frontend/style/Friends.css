@@ -1,59 +1,72 @@
 .friends{
-    background-color: #DDD6E7;
+    background-color: var(--surface-muted);
+    border: var(--border-subtle);
+    clip-path: var(--cyber-clip-sm);
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
     width: 100%;
-    height: 60px;
-    box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.3);
+    min-height: 60px;
+    padding: 8px 16px;
+    box-sizing: border-box;
+    box-shadow: var(--shadow-card);
 }
 
 .friends .users{
     display: flex;
     align-items: center;
-    column-gap: 20px;
-    position: relative;
-    left: 40px;
-    /* font-size: 16px; */
-    filter: drop-shadow(0 8px 16px rgba(102, 102, 102, 0.5));
+    column-gap: 12px;
 }
+
 .friends .users h1{
     font-size: 16px;
+    margin: 0;
+    color: var(--text-primary);
 }
 
-
 .friends .users .image{
-    border-radius: 50px;
-    border: 2px solid black;
-    background-color: white;
+    border-radius: 50%;
+    border: 2px solid var(--accent-cyan);
+    background-color: var(--surface-white);
+    object-fit: cover;
 }
 
 .friends .users .fname{
-    color: black;
-    position: relative;
-    right: 20px;
+    color: var(--text-primary);
 }
 
 .friends .option{
     display: flex;
     align-items: center;
-    column-gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
     font-size: 10px;
-    position: relative;
-    right: 30px;
 }
 
 .friends .option h1{
-    background-color: rgba(255, 255, 255, 0.3);
-    padding: 7px 15px 7px 15px;
-    border-radius: 8px;
-    box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.3);
-    font-size: 12px;
+    background-color: rgba(0, 240, 255, 0.12);
+    color: var(--accent-cyan);
+    padding: 7px 14px;
+    margin: 0;
+    clip-path: var(--cyber-clip-sm);
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    box-shadow: var(--shadow-card);
+    font-family: var(--font-display);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 700;
+    transition: transform 180ms var(--ease-smooth), background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
 .friends .option h1:hover{
     cursor: pointer;
-    transform: scale(1.1);
-    transition: transform 0.3s ease;
+    background-color: var(--accent-cyan);
+    color: #05060b;
+    border-color: var(--accent-yellow);
+    transform: translateY(-2px);
 }
 
 .friends .users .on{
@@ -68,17 +81,18 @@
 }
 
 .friends .users .online{
-    background-color: #00FF47;
+    background-color: #22c55e;
     width: 8px;
     height: 8px;
     border-radius: 100px;
-    border: 1px solid black;
+    border: 1px solid #090912;
+    animation: pulseHalo 2.2s infinite;
 }
 
 .friends .users .offline{
-    background-color: #FF1F00;
+    background-color: #ef4444;
     width: 8px;
     height: 8px;
     border-radius: 100px;
-    border: 1px solid black;
+    border: 1px solid #090912;
 }

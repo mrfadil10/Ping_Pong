@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.exceptions import NotFound
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser, FormParser
+from django.conf import settings
 from django.core.mail import send_mail
 from django.utils import timezone
 from datetime import timedelta
@@ -32,13 +33,14 @@ from .serializers import MessageSerializer, ConversationSerializer
 
 #=======Today===============
 class SearchFriends(generics.ListAPIView):
-    permission_classes = [AllowAny]
-    serializer_class = UserSerializer
+    permission_classes = [IsAuthenticated]
+    serializer_class = UserProfileSerializer
 
     def get_queryset(self):
+        query = (self.kwargs.get('friendUsername') or '').strip()
         user_profile = UserProfile.objects.get(user=self.request.user)
-        foundUsers = user_profile.friends.filter(username="idryab")
-        return foundUsers
+        matched_friends = user_profile.friends.filter(username__icontains=query)
+        return UserProfile.objects.filter(user__in=matched_friends)
 
 
 class MessagePagination(PageNumberPagination):
@@ -106,7 +108,7 @@ class LoadMessagesView(APIView):
 
 
 class allFriendzzzz(generics.ListAPIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     serializer_class = UserProfileSerializer
 
     def get_queryset(self):
@@ -120,7 +122,7 @@ class allFriendzzzz(generics.ListAPIView):
         return friends_list
 
 class Friendzzzz(generics.ListAPIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     serializer_class = UserProfileSerializer
 
     def get_queryset(self):
@@ -139,7 +141,7 @@ class Friendzzzz(generics.ListAPIView):
         return list(dict.fromkeys(friends))
 
 class Notificationzzzz(generics.ListAPIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     serializer_class = UserProfileSerializer
 
     def get_queryset(self):
@@ -155,17 +157,14 @@ class Notificationzzzz(generics.ListAPIView):
             friends.append(friend)
         return list(dict.fromkeys(friends))
 
-def check_blockedList(blocker, blocked_user):
-    blockedlist = BlockedList.objects.filter((Q(user1=blocker) & Q(user2=blocked_user))).first()
-    beingblockedlist = BlockedList.objects.filter((Q(user1=blocked_user) & Q(user2=blocker))).first()
-    if blockedlist:
-        return blockedlist
-    if beingblockedlist:
-        return beingblockedlist
-    return None
+def check_blockedList(blocker_profile, blocked_profile):
+    return BlockedList.objects.filter(
+        Q(blocker=blocker_profile, blocked=blocked_profile)
+        | Q(blocker=blocked_profile, blocked=blocker_profile)
+    ).first()
 
 class BlockFriend(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
         friend_username = kwargs.get('username')
@@ -175,20 +174,18 @@ class BlockFriend(APIView):
             return Response({"error": "User does not exist."}, status=status.HTTP_404_NOT_FOUND)
 
         if request.user == friend:
-            return Response({"error": "You cannot block yourself mf."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": "You cannot block yourself."}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
             blocker = UserProfile.objects.get(user=request.user)
             blocked_user = UserProfile.objects.get(user=friend)
-            # if check_blockedList(blocker, blocked_user):
-            #     return Response({'error': 'You have already blocked this user'}, status=400)
-            BlockedList.objects.create(blocker=blocker, blocked=blocked_user)
+            BlockedList.objects.get_or_create(blocker=blocker, blocked=blocked_user)
             return Response({'success': f'{blocked_user.user.username} has been blocked.'}, status=status.HTTP_200_OK)
-        except User.DoesNotExist:
+        except UserProfile.DoesNotExist:
             return Response({'error': 'User not found'}, status=404)
 
 class UnBlockFriend(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
         friend_username = kwargs.get('username')
@@ -200,9 +197,9 @@ class UnBlockFriend(APIView):
         try:
             blocker = UserProfile.objects.get(user=request.user)
             blocked_user = UserProfile.objects.get(user=friend)
-            BlockedList.objects.get(blocker=blocker, blocked=blocked_user).delete()
+            BlockedList.objects.filter(blocker=blocker, blocked=blocked_user).delete()
             return Response({'success': f'{blocked_user.user.username} has been Unblocked.'}, status=status.HTTP_200_OK)
-        except User.DoesNotExist:
+        except UserProfile.DoesNotExist:
             return Response({'error': 'You have not blocked this user'}, status=404)
 
 
@@ -213,12 +210,13 @@ class CheckBlockedList(APIView):
         blocker_username = kwargs.get('blocker_username')
         blocked_username = kwargs.get('blocked_username')
         try:
-            blocker = User.objects.get(username=blocker_username)
-            blocked_user = User.objects.get(username=blocked_username)
-        except User.DoesNotExist:
+            blocker_user = User.objects.get(username=blocker_username)
+            blocked_target = User.objects.get(username=blocked_username)
+            blocker = UserProfile.objects.get(user=blocker_user)
+            blocked_user = UserProfile.objects.get(user=blocked_target)
+        except (User.DoesNotExist, UserProfile.DoesNotExist):
             return Response({"error": "One or both users do not exist."}, status=status.HTTP_404_NOT_FOUND)
 
-        # Check blocked list
         block_status = check_blockedList(blocker, blocked_user)
         if block_status:
             return Response({"status": "Blocked", "details": str(block_status)}, status=status.HTTP_200_OK)
@@ -229,7 +227,7 @@ class CheckBlockedList(APIView):
 #     # blockedlist = BlockedList.objects.filter(Q(user1=blocker) | Q(user2=blocked_user)).first()
 
 class GetBlockList(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request, *args, **kwargs):
         blocker = UserProfile.objects.get(user=request.user)
@@ -251,7 +249,7 @@ def check_friend_req(requester, accepter):
 
 
 class FriendReqState(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request, *args, **kwargs):
         friend_username = kwargs.get('username')
@@ -260,8 +258,8 @@ class FriendReqState(APIView):
         except User.DoesNotExist:
             return Response({"error": "User does not exist."}, status=status.HTTP_404_NOT_FOUND)
         user_profile = UserProfile.objects.get(user=request.user)
-        for friend in user_profile.friends.all():
-            if friend.username == friend_username:
+        for existing_friend in user_profile.friends.all():
+            if existing_friend.username == friend_username:
                 return Response({"FriendReqState": "Accepted"}, status=status.HTTP_200_OK)
         friend_profile = UserProfile.objects.get(user=friend)
         notification = check_friend_req(user_profile, friend_profile)
@@ -270,7 +268,7 @@ class FriendReqState(APIView):
         return Response({"FriendReqState": "Default"}, status=status.HTTP_200_OK)
 
 class RejectFriend(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
         friend_username = kwargs.get('username')
@@ -289,7 +287,7 @@ class RejectFriend(APIView):
 #------------------------ End of idryab--------------------------------------------------------------------
 
 class UserProfileView(APIView):
-    permission_classes = [AllowAny]  # Autoriser les utilisateurs non authentifiés (à modifier si nécessaire)
+    permission_classes = [IsAuthenticated]
 
     def get(self, request, *args, **kwargs):
         # Récupérer le profil de l'utilisateur actuel
@@ -331,7 +329,7 @@ class CreateUserView(generics.CreateAPIView):
 
 
 class AddFriendView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
         friend_username = kwargs.get('username')
@@ -354,7 +352,7 @@ class AddFriendView(APIView):
         return Response({"success": "Friend added."}, status=status.HTTP_200_OK)
 
 class ListFriendsView(generics.ListAPIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     serializer_class = UserSerializer
 
     def get_queryset(self):
@@ -362,7 +360,7 @@ class ListFriendsView(generics.ListAPIView):
         return user_profile.friends.all()
 
 class RemoveFriendView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
         friend_username = kwargs.get('username')
@@ -391,16 +389,14 @@ class FriendProfileView(generics.RetrieveAPIView):
         try:
             user = User.objects.get(username=username)
             profile = UserProfile.objects.get(user=user)
-        except User.DoesNotExist:
-            return Response({"success": {}}, status=status.HTTP_200_OK)
-        except UserProfile.DoesNotExist:
-            return Response({"success": {}}, status=status.HTTP_200_OK)
+        except (User.DoesNotExist, UserProfile.DoesNotExist):
+            raise NotFound("User profile not found.")
         return profile
 
 #------------------------------------------------------------------------#
 
 class LogoutView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         try:
@@ -423,7 +419,7 @@ class LogoutView(APIView):
 #------------------------------------------------------------------------#
 
 class UserSettingsView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     parser_classes = (MultiPartParser, FormParser)
 
     def put(self, request):
@@ -511,7 +507,7 @@ class LeaderboardView(APIView):
 #------------------------------------------------------------------------#
 
 class AnonymizeDataView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request, *args, **kwargs):
         user = request.user
@@ -533,7 +529,7 @@ class AnonymizeDataView(APIView):
 
 
 class UserInfoView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         user = request.user
@@ -545,7 +541,7 @@ class UserInfoView(APIView):
 
 
 class DeleteUserView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def delete(self, request):
         user = request.user
@@ -558,7 +554,7 @@ class DeleteUserView(APIView):
 
 
 class PermanentDeleteAccountView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         profile = UserProfile.objects.get(user=request.user)
@@ -572,7 +568,7 @@ class PermanentDeleteAccountView(APIView):
 
 
 class RestoreAccountView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         profile = UserProfile.objects.get(user=request.user)
@@ -759,16 +755,19 @@ class SendVerificationCodeView(APIView):
         code = VerificationCode.generate_code()
         VerificationCode.objects.create(user=user, code=code)
 
-        # Send the code to the user's email
+        # Send the code to the user's email (or console in local test mode)
         send_mail(
             'Your verification code',
             f'Your verification code is: {code}',
-            'your_email@example.com',
+            settings.EMAIL_HOST_USER or 'noreply@example.com',
             [user.email],
             fail_silently=False,
         )
 
-        return Response({"success": "Verification code sent"}, status=200)
+        payload = {"success": "Verification code sent"}
+        if settings.DEBUG and settings.EMAIL_BACKEND == 'django.core.mail.backends.console.EmailBackend':
+            payload["dev_code"] = code
+        return Response(payload, status=200)
 
 #------------------------------------------------------------------------#
 

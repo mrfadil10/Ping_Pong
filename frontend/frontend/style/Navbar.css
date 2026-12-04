@@ -1,114 +1,359 @@
 .navbars{
-    box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.3);
-    background-color: rgb(255, 255, 255);
+    box-shadow: 6px 0 32px rgba(0, 0, 0, 0.7), 1px 0 0 rgba(0, 240, 255, 0.25);
+    background: linear-gradient(180deg, #05070e 0%, #090e1d 60%, #0d0917 100%);
+    border-right: 1px solid rgba(0, 240, 255, 0.28);
+    display: flex;
+    flex-direction: column;
+    width: clamp(210px, 18vw, 264px);
+    min-width: 210px;
+    height: 100vh;
+    z-index: 1200;
+    position: sticky;
+    top: 0;
+    flex-shrink: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent-cyan) #05070e;
+}
+
+.nav-mobile-bar {
+    display: none;
+}
+
+.nav-drawer {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    width: 277px;
-    height: 100vh;
-    z-index: 10000;
-    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
 }
 
 .navbars .top{
-    height: 80vh;
+    flex: 1;
+    min-height: 0;
     width: 100%;
     display: flex;
     flex-direction: column;
-    row-gap: 70px;
+    row-gap: clamp(16px, 3vh, 36px);
+    padding-bottom: 16px;
 }
 
 .navbars .top .image{
     display: flex;
     flex-direction: column;
     align-items: center;
-    position: relative;
-    top: 30px;
+    padding-top: clamp(14px, 2.5vh, 24px);
 }
 
 .navbars .top .image img{
-    width: 120px;
-    height: 134.69px;
-    filter: drop-shadow(0 8px 16px rgba(102, 102, 102, 0.5));
+    width: clamp(72px, 10vh, 108px);
+    height: clamp(72px, 10vh, 108px);
+    object-fit: contain;
+    filter: brightness(0) invert(1) drop-shadow(0 0 14px rgba(0, 240, 255, 0.7));
 }
 
 .navbars .vcontent{
     display: flex;
     flex-direction: column;
-    /* row-gap: 5px; */
-    column-gap: 55px;
+    gap: 6px;
+    padding: 0 10px;
 }
 
 .navbars .vcontent div{
     display: flex;
-    column-gap: 21px;
-    filter: drop-shadow(0 2px 1px rgba(102, 102, 102, 0.5));
-    padding-left: 38px;
-    padding-bottom: 28px;
-    padding-top: 28px;
+    column-gap: 14px;
+    padding: 13px 16px 13px 20px;
     align-items: center;
+    border-left: 3px solid transparent;
+    clip-path: var(--cyber-clip-sm);
+    transition: background-color 180ms ease, border-color 180ms ease, transform 180ms var(--ease-smooth);
 }
 
 .navbars .vcontent div h1{
-    color: rgb(0, 0, 0);
-    font-size: 24px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 700;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    white-space: nowrap;
+    margin: 0;
+    transition: color 180ms ease;
 }
 
 .navbars .vcontent div:hover{
     cursor: pointer;
+    background-color: rgba(0, 240, 255, 0.1);
+}
+
+.navbars .vcontent div:hover h1 {
+    color: var(--accent-cyan);
 }
 
 .navbars .vcontent div.active {
-    background-color: #e6e0ff;
-    box-shadow: inset 0 7px 6px rgba(0, 0, 0, 0.2);
-    border-left: 5px solid black;
-    transition:  0.3s ease-in-out all;
+    background: linear-gradient(90deg, rgba(0, 240, 255, 0.22) 0%, rgba(255, 0, 85, 0.12) 100%);
+    box-shadow: inset 0 1px 0 rgba(0, 240, 255, 0.35);
+    border-left: 3px solid var(--accent-yellow);
+}
+
+.navbars .vcontent div.active h1 {
+    color: var(--accent-yellow);
+    text-shadow: 0 0 10px rgba(252, 238, 10, 0.4);
 }
 
 .navbars .vcontent div img{
-    width: 30px;
-    height: 30px;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    filter: brightness(0) invert(0.85);
+}
+
+.navbars .vcontent div.active img {
+    filter: brightness(0) invert(1) drop-shadow(0 0 8px rgba(0, 240, 255, 0.85));
 }
 
 .navbars .top .image .ligne {
-    margin-top: 10px;
-    border-bottom: 2px solid black;
-    width: 174px;
-    box-shadow: 10px 15px 10px rgba(0, 0, 0, 0.3);
+    margin-top: 12px;
+    border-bottom: 1px solid rgba(0, 240, 255, 0.38);
+    width: calc(100% - 48px);
+    max-width: 174px;
 }
 
 .navbars .nlogout{
     display: flex;
     flex-direction: column;
-    height: 15vh;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    row-gap: 30px;
-}
-
-.navbars .nlogout div{
-    display: flex;
-    column-gap: 20px;
-}
-
-.navbars .nlogout img{
-    width: 30px;
-    height: 30px;
+    row-gap: 10px;
+    padding: 8px 0 16px;
 }
 
 .navbars .nlogout .ligne{
-    margin-top: 10px;
-    border-bottom: 2px solid black;
-    width: 200px;
-    box-shadow: 10px 15px 10px rgba(0, 0, 0, 0.3);
+    border-bottom: 1px solid rgba(255, 0, 85, 0.35);
+    width: calc(100% - 40px);
+    max-width: 200px;
 }
 
-.navbars .nlogout .log:hover{
-    background-color: #EFF0F7;
-    box-shadow: inset 0 7px 6px rgba(0, 0, 0, 0.2);
+.navbars .nlogout .log {
+    width: 100%;
+    padding: 0 10px;
+    box-sizing: border-box;
+}
+
+.navbars .nlogout .log-btn {
     width: 100%;
     display: flex;
+    align-items: center;
     justify-content: center;
-    padding: 25px 0px 25px 0px;
+    column-gap: 12px;
+    padding: 12px 16px;
+    background: transparent;
+    border: 1px solid transparent;
+    clip-path: var(--cyber-clip-sm);
+    color: #ff4d7d;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
     cursor: pointer;
+    transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.navbars .nlogout .log-btn:hover {
+    background-color: rgba(255, 0, 85, 0.18);
+    border-color: rgba(255, 0, 85, 0.45);
+}
+
+.navbars .nlogout .log-btn img{
+    width: 20px;
+    height: 20px;
+    filter: brightness(0) invert(0.85);
+}
+
+@media (max-width: 1120px) and (min-width: 901px) {
+    .navbars .vcontent div {
+        padding: 12px 12px 12px 14px;
+        column-gap: 10px;
+    }
+
+    .navbars .vcontent div h1 {
+        font-size: 13px;
+        letter-spacing: 0.05em;
+    }
+}
+
+@media (max-width: 900px) {
+    .navbars {
+        position: relative;
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        overflow: visible;
+        border-right: none;
+        border-bottom: 1px solid rgba(0, 240, 255, 0.32);
+        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.7);
+    }
+
+    .nav-mobile-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        height: 60px;
+        padding: 0 16px;
+        box-sizing: border-box;
+    }
+
+    .nav-mobile-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .nav-mobile-brand .mobile-logo {
+        width: 38px;
+        height: 38px;
+        object-fit: contain;
+        filter: brightness(0) invert(1) drop-shadow(0 0 10px rgba(0, 240, 255, 0.7));
+    }
+
+    .nav-mobile-title {
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--accent-cyan);
+        text-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .nav-toggle-btn {
+        width: 42px;
+        height: 40px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        background-color: var(--surface-muted);
+        border: 1px solid rgba(0, 240, 255, 0.45);
+        clip-path: var(--cyber-clip-sm);
+        cursor: pointer;
+        transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+    }
+
+    .nav-toggle-btn:hover,
+    .nav-toggle-btn.is-open {
+        border-color: var(--accent-yellow);
+        background-color: rgba(0, 240, 255, 0.14);
+        box-shadow: var(--glow-cyan);
+    }
+
+    .nav-toggle-btn span {
+        display: block;
+        width: 20px;
+        height: 2px;
+        background-color: var(--accent-cyan);
+        transition: transform 200ms var(--ease-smooth), opacity 160ms ease, background-color 180ms ease;
+    }
+
+    .nav-toggle-btn.is-open span {
+        background-color: var(--accent-yellow);
+    }
+
+    .nav-toggle-btn.is-open span:nth-child(1) {
+        transform: translateY(7px) rotate(45deg);
+    }
+
+    .nav-toggle-btn.is-open span:nth-child(2) {
+        opacity: 0;
+    }
+
+    .nav-toggle-btn.is-open span:nth-child(3) {
+        transform: translateY(-7px) rotate(-45deg);
+    }
+
+    .nav-drawer {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: rgba(5, 7, 14, 0.98);
+        backdrop-filter: blur(12px);
+        border-bottom: 2px solid var(--accent-cyan);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+        padding: 14px 16px 18px;
+        box-sizing: border-box;
+        z-index: 1200;
+        animation: modalFadeIn 160ms ease-out;
+    }
+
+    .navbars.mobile-open .nav-drawer {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .navbars .top {
+        padding-bottom: 0;
+        row-gap: 0;
+    }
+
+    .navbars .top .image,
+    .navbars .nlogout .ligne {
+        display: none;
+    }
+
+    .navbars .vcontent {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding: 0;
+    }
+
+    .navbars .vcontent div {
+        padding: 12px 14px;
+        column-gap: 10px;
+        background-color: rgba(17, 22, 44, 0.85);
+        border: 1px solid rgba(0, 240, 255, 0.22);
+        border-left: 3px solid transparent;
+    }
+
+    .navbars .vcontent div h1 {
+        font-size: 13px;
+    }
+
+    .navbars .vcontent div.active {
+        border-color: rgba(0, 240, 255, 0.45);
+        border-left: 3px solid var(--accent-yellow);
+    }
+
+    .navbars .nlogout {
+        padding: 0;
+    }
+
+    .navbars .nlogout .log {
+        padding: 0;
+    }
+
+    .navbars .nlogout .log-btn {
+        background-color: rgba(255, 0, 85, 0.14);
+        border: 1px solid rgba(255, 0, 85, 0.45);
+        padding: 12px 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .navbars .vcontent {
+        grid-template-columns: 1fr;
+    }
 }

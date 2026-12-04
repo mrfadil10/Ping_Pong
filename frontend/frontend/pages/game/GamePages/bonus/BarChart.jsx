@@ -16,9 +16,9 @@ const BarChart = ({profile}) => {
       {
         label: 'Win/Loss Streak',
         data: [win, los], // Win and Loss values
-        backgroundColor: ['#300863', '#000000'], // Customize bar colors
-        borderRadius: 5, // Rounded corners for bars
-        barThickness: 60, // Adjust bar thickness
+        backgroundColor: ['#00f0ff', '#ff0055'],
+        borderRadius: 3,
+        barThickness: 44,
         
       },
     ],
@@ -30,15 +30,19 @@ const BarChart = ({profile}) => {
     scales: {
       x: {
         grid: {
-          display: false, // Disable x-axis grid lines
+          color: 'rgba(148, 163, 184, 0.14)',
+        },
+        ticks: {
+          color: '#cbd5e1',
         },
       },
       y: {
         grid: {
-          display: false, // Disable y-axis grid lines
+          display: false,
         },
         ticks: {
-          padding: 10, // Add some padding for y-axis labels
+          color: '#f8fafc',
+          padding: 10,
         },
       },
     },

@@ -1,30 +1,30 @@
 .tournament-container_extra{
-	width: 100vw;
-	height: 100vh;
+	width: 100%;
+	min-height: 100vh;
+	padding: 20px 16px;
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	background-image: url('/src/assets/background.png');
-	background-position: center;
-	background-repeat: no-repeat;
-	background-size: cover;
+	background: var(--bg-canvas);
 	box-sizing: border-box;
 }
 .tournament_round {
-	width: 50%;
+	width: min(640px, 92%);
 	height: auto;
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	background-color: #F4F5FA; /* Light background for better contrast */
-	padding: 50px 0; /* Adding space around the content */
-	border-radius: 20px;
-	box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); /* Subtle shadow to elevate the section */
+	background-color: var(--surface-card);
+	border: 1px solid rgba(0, 240, 255, 0.38);
+	border-top: 3px solid var(--accent-yellow);
+	color: var(--text-primary);
+	padding: 32px 20px;
+	box-sizing: border-box;
+	clip-path: var(--cyber-clip);
+	box-shadow: var(--shadow-elevated);
 	flex-direction: column;
-	gap: 40px;
-	animation: fadeIn 1.5s ease-in-out; /* Smooth fade-in animation */
-	position: absolute; /* Position above the tournament-container */
-	top: 10px; /* Adjust as necessary */
+	gap: 24px;
+	animation: fadeIn 0.8s ease-in-out;
   }
   
   @keyframes fadeIn {
@@ -36,11 +36,16 @@
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	width: 1300px;
-	height: 700px;
-	background-color: #F4F5FA;
-	border-radius: 50px;
-	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+	width: min(1300px, 100%);
+	min-height: 700px;
+	padding: 24px 16px;
+	box-sizing: border-box;
+	overflow-x: auto;
+	background-color: var(--surface-card);
+	border: 1px solid rgba(0, 240, 255, 0.38);
+	clip-path: var(--cyber-clip);
+	box-shadow: var(--shadow-elevated);
+	position: relative;
   }
 
   .tournament-column {
@@ -152,8 +157,9 @@
   } */
 
   .tournament-participant {
-	background-color: #ffffff; /*to check later*/
-	color: #000000;
+	background-color: var(--surface-muted);
+	border: 1px solid rgba(139, 92, 246, 0.4);
+	color: var(--text-primary);
 	padding: 12px 30px;
 	border-radius: 20px;
 	font-weight: bold;
@@ -177,8 +183,9 @@
 }
 
   .tournament-participant2 {
-	background-color: #C6B6E5;
-	color: #000000;
+	background-color: rgba(139, 92, 246, 0.25);
+	border: 1px solid rgba(34, 211, 238, 0.45);
+	color: var(--text-primary);
 	padding: 12px 30px;
 	border-radius: 20px;
 	font-weight: bold;
@@ -265,22 +272,21 @@
   }
 
   .tournament-start-button {
-	font-family: 'Kameron', sans-serif;
-	background-color: #6B46C1;
-	box-shadow: 0 4px 3px rgba(0, 0, 0, 0.2);
-	color: white;
+	font-family: var(--font-display);
+	background-color: var(--accent-primary);
+	box-shadow: var(--shadow-card);
+	color: var(--surface-white);
 	padding: 12px 36px;
 	border-radius: 24px;
 	border: none;
 	font-size: 20px;
-
+	transition: transform 180ms var(--ease-smooth), background-color 180ms ease;
   }
 
   .tournament-start-button:hover {
-	background-color: #553C9A;
+	background-color: var(--accent-hover);
 	cursor: pointer;
-    transform: scale(1.1);
-    transition: transform 0.3s ease;
+    transform: translateY(-2px);
   }
 
   .tournament-title {
@@ -288,8 +294,49 @@
 	top: 200px;
 	left: 50%;
 	transform: translateX(-50%);
-	/* font-size: 32px; */
 	font-weight: bold;
-	color: #3c2472;
+	color: var(--accent-cyan);
 	letter-spacing: 1px;
+  }
+
+  @media (max-width: 1100px) {
+	.tournament-container {
+	  flex-direction: column;
+	  height: auto;
+	  min-height: auto;
+	  gap: 24px;
+	  border-radius: 20px;
+	}
+
+	.tournament-column,
+	.tournament-column2 {
+	  flex-direction: row;
+	  flex-wrap: wrap;
+	  justify-content: center;
+	  gap: 12px;
+	}
+
+	.tournament-match {
+	  margin-bottom: 0;
+	}
+
+	.tournament-participant,
+	.tournament-participant2 {
+	  margin: 8px;
+	}
+
+	.match-line,
+	.match-line2,
+	.vertical-line,
+	.vertical-line2,
+	.winner-line1 {
+	  display: none;
+	}
+
+	.tournament-title {
+	  position: static;
+	  transform: none;
+	  text-align: center;
+	  margin-bottom: 8px;
+	}
   }

@@ -5,6 +5,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import "../style/Settings.css";
+import PageSkeleton from "../components/PageSkeleton";
 
 function Settings() {
     const [username, setUsername] = useState("");
@@ -136,11 +137,11 @@ function Settings() {
             .then((res) => {
                 setProfile(res.data);
             })
-            .catch((err) => toast.error(err));
+            .catch((err) => toast.error(err?.response?.data?.detail || err?.message || "Failed to load profile"));
     };
 
     if (!profile) {
-        return <div></div>;
+        return <PageSkeleton />;
     }
 
     const handleImageChange = (e) => {
@@ -163,7 +164,17 @@ function Settings() {
 
                 <div className="line1">
                     <div>
-                        <img src={`https://${window.location.hostname}${profile.profile_image}`} alt="Profile" className="images" onClick={() => document.getElementById('fileInput').click()} style={{ cursor: "pointer" }}/>
+                        <img
+                            src={
+                                profile.profile_image?.startsWith('blob:')
+                                    ? profile.profile_image
+                                    : `https://${window.location.hostname}${profile.profile_image}`
+                            }
+                            alt="Profile"
+                            className="images"
+                            onClick={() => document.getElementById('fileInput').click()}
+                            style={{ cursor: "pointer", objectFit: "cover" }}
+                        />
                         <div className="image">
                         <input
                                 type="file"

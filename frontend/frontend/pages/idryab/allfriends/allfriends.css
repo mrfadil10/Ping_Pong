@@ -1,23 +1,53 @@
 .friends_container{
-    width: 330px;
+    width: 100%;
     display: flex;
-    justify-content: center;
-    align-items: start;
-    background-color: #F6F6F6;
+    flex-direction: column;
+    background-color: var(--surface-white);
+    border: 1px solid rgba(0, 240, 255, 0.42);
+    clip-path: var(--cyber-clip-sm);
     position: absolute;
-    top: 200px;
-    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.29);
-    padding: 5px 0;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    box-shadow: var(--shadow-elevated);
+    padding: 8px;
+    box-sizing: border-box;
     z-index: 1000;
-    /* height: 55px; */
-    max-height: 155px;
+    max-height: 200px;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: thin; 
-    scrollbar-color: #000000 #F4F5FA;
+    scrollbar-color: var(--accent-cyan) var(--surface-white);
+}
+
+.friends_container ul{
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 
 .friends_container li{
     list-style: none;
-    margin: 5px;
+    margin: 0;
+}
+
+.friends-empty-state{
+    color: var(--text-secondary);
+    font-size: 13px;
+    text-align: center;
+    padding: 14px 8px;
+    margin: 0;
+}
+
+.friends-section-label{
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-yellow);
+    padding: 4px 6px 2px;
 }

@@ -8,6 +8,9 @@ import LoseComp from '../components/LoseComp'
 import useWebSocket, { ReadyState } from "react-use-websocket";
 import { useData } from '../../../DatasContext';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { ACCESS_TOKEN } from '../../../constants';
+import vsIcon from '../../../assets/VS.svg';
 
 const SoloPage = () => {
     const location = useLocation();
@@ -23,6 +26,7 @@ const SoloPage = () => {
     if (table_color == "white")
         white = "#000";
     const canvasRef = useRef(null);
+    const ballTrailRef = useRef([]);
     // const [socket, setSocket] = useState(null);
     const [gameState, setGameState] = useState({
         canvas: { width: 800, height: 500 },
@@ -63,12 +67,13 @@ const SoloPage = () => {
       }
     }, []);
     //===============================================================================================
-        let all_names = username+"_"+sender+"_"+receiver;
-        let wsUrl;
-        if (sender || receiver)
-            wsUrl = username ? `wss://${window.location.hostname}/api/ws/pong/${all_names}/` : null;
-        else
-            wsUrl = username ? `wss://${window.location.hostname}/api/ws/pong/${username}/` : null;
+    const accessToken = localStorage.getItem(ACCESS_TOKEN);
+    const all_names = `${username}_${sender}_${receiver}`;
+    let wsUrl = null;
+    if (username && accessToken) {
+        const roomSegment = sender || receiver ? all_names : username;
+        wsUrl = `wss://${window.location.hostname}/api/ws/pong/${roomSegment}/?token=${encodeURIComponent(accessToken)}`;
+    }
         const { readyState, sendJsonMessage } = useWebSocket(wsUrl, {
         onOpen: () => {
                 setReadyToPlay(true);
@@ -178,8 +183,23 @@ const SoloPage = () => {
     };
     const renderGame = () => {
         const canvas = canvasRef.current;
+        if (!canvas) return;
         const ctx = canvas.getContext('2d');
-        if (!canvas || !ctx) return;
+        if (!ctx) return;
+
+        // Track ball motion trail (clear when ball resets to center)
+        const bx = gameState.ball.x;
+        const by = gameState.ball.y;
+        const isReset = bx === canvas.width / 2 && by === canvas.height / 2;
+        if (isReset) {
+            ballTrailRef.current = [];
+        } else {
+            ballTrailRef.current.push({ x: bx, y: by });
+            if (ballTrailRef.current.length > 7) {
+                ballTrailRef.current.shift();
+            }
+        }
+
         // Clear the canvas
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         drawRect(ctx, 0, 0, canvas.width, canvas.height, table_color);
@@ -189,26 +209,48 @@ const SoloPage = () => {
         // Draw scores
         drawText(ctx, gameState.scores.user1, canvas.width / 4, canvas.height / 8, '#bc79dc', 48);
         drawText(ctx, gameState.scores.user2, canvas.width * (3 / 4), canvas.height / 8, '#bc79dc', 48);
-        drawArc(ctx, gameState.ball.x, gameState.ball.y,gameState.ball.radius,infos.ball_color);
+
+        // Draw fading motion trail
+        const trail = ballTrailRef.current;
+        for (let idx = 0; idx < trail.length; idx++) {
+            const pt = trail[idx];
+            const ratio = (idx + 1) / (trail.length + 1);
+            ctx.save();
+            ctx.globalAlpha = ratio * 0.35;
+            drawArc(pt.x, pt.y, gameState.ball.radius * (0.45 + ratio * 0.45), infos.ball_color);
+            ctx.restore();
+        }
+
+        drawArc(bx, by, gameState.ball.radius, infos.ball_color);
         // Draw paddles
-    
         drawRoundedRect(ctx, 5, gameState.paddles.user1.y, 10, gameState.paddles.user1.height, infos.paddles_color, 5, "left", "#cca6d3");
         drawRoundedRect(ctx, canvas.width - 15, gameState.paddles.user2.y, 10, gameState.paddles.user2.height, infos.paddles_color, 5, "right", "#cca6d3");
-        //pause 2 seconds
-        if (gameState.scores.user1 == score_max){
-            drawText(ctx, "Winner Is User 1", canvas.width / 4, canvas.height / 2, white, 48);
-            setWinner(gameState.paddles.user1.name);
-            setTimeout(() => {
-                navigate('/game'); // Redirection vers la page de jeu
-            }, 3000);
+    };
+
+    useEffect(() => {
+        if (winner) return;
+        let finishedWinner = null;
+        if (gameState.scores.user1 == score_max) {
+            finishedWinner = gameState.paddles.user1.name;
+        } else if (gameState.scores.user2 == score_max) {
+            finishedWinner = gameState.paddles.user2.name;
         }
-        if (gameState.scores.user2 == score_max){
-            drawText(ctx, "Winner Is User 2", canvas.width / 4, canvas.height / 2, white, 48);
-            setWinner(gameState.paddles.user2.name);
-            setTimeout(() => {
-                navigate('/game'); // Redirection vers la page de jeu
+        if (finishedWinner) {
+            setWinner(finishedWinner);
+            const timer = setTimeout(() => {
+                navigate('/game');
             }, 3000);
+            return () => clearTimeout(timer);
         }
+    }, [gameState.scores.user1, gameState.scores.user2, score_max, winner, navigate, gameState.paddles.user1.name, gameState.paddles.user2.name]);
+
+    const setTouchKey = (key, active) => {
+        setKeysPressed((prev) => {
+            const next = new Set(prev);
+            if (active) next.add(key);
+            else next.delete(key);
+            return next;
+        });
     };
 
     //--------------------------------- Keyboard Controls ---------------------------------
@@ -343,33 +385,64 @@ const SoloPage = () => {
         const imagePath2 = gameState.paddles.user2.photo; 
         const im_us1 = `${baseImagePath}${imagePath1}`;
         const im_us2 = `${baseImagePath}${imagePath2}`;
+        const isServingPause =
+            gameState.status === 'running' &&
+            gameState.ball.x === 400 &&
+            gameState.ball.y === 250 &&
+            gameState.scores.user1 === 0 &&
+            gameState.scores.user2 === 0;
         return (
             <>
-                <div className='winlose'>
-                    {winner && (winner === username ? <WinComp obj={user} text={"YOU WIN"}/> : <LoseComp obj={user} text={"YOU LOSE"}/>)}
-                </div>
+                {winner && (
+                    <div className='winlose'>
+                        {winner === username ? <WinComp obj={user} text={"YOU WIN"}/> : <LoseComp obj={user} text={"YOU LOSE"}/>}
+                    </div>
+                )}
                 <div className="pong-game-container">
                     <div className="users-info">
                         <div className="user-info">
                             {imagePath1 && <img src={`https://${window.location.hostname}${im_us1}`} className="user-avatar" alt="user 1"  style={{ width: "100px", height: "100px" }} />}
                             <div className="user-details">
                                 <p className="user-name">{gameState.paddles.user1.name}</p>
-                                {/* <p className="user-score">Score: {gameState.scores.user1}</p> */}
                             </div>
                         </div>
                         <p id='vs'>
-                            <img src="src/assets/VS.svg" alt="vs" style={{ width: "100px", height: "100px" }}/>
+                            <img src={vsIcon} alt="vs" style={{ width: "100px", height: "100px" }}/>
                         </p>
                         <div className="user-info">
                             <div className="user-details">
                                 <p className="user-name">{gameState.paddles.user2.name}</p>
-                                {/* <p className="user-score">Score: {gameState.scores.user2}</p> */}
                             </div>
-                            {imagePath2 && <img src={`https://${window.location.hostname}${im_us2}`} className="user-avatar" alt="user 1"  style={{ width: "100px", height: "100px" }} />}
+                            {imagePath2 && <img src={`https://${window.location.hostname}${im_us2}`} className="user-avatar" alt="user 2"  style={{ width: "100px", height: "100px" }} />}
                         </div>
                     </div>
                     <div className="game-container">
                         <canvas ref={canvasRef} width="800" height="500" id="pong"></canvas>
+                        {isServingPause && <div className="ready-banner">GET READY!</div>}
+                        <div className="touch-controls">
+                            <button
+                                type="button"
+                                className="touch-btn"
+                                aria-label="Move paddle up"
+                                onPointerDown={() => setTouchKey('ArrowUp', true)}
+                                onPointerUp={() => setTouchKey('ArrowUp', false)}
+                                onPointerLeave={() => setTouchKey('ArrowUp', false)}
+                                onPointerCancel={() => setTouchKey('ArrowUp', false)}
+                            >
+                                ▲
+                            </button>
+                            <button
+                                type="button"
+                                className="touch-btn"
+                                aria-label="Move paddle down"
+                                onPointerDown={() => setTouchKey('ArrowDown', true)}
+                                onPointerUp={() => setTouchKey('ArrowDown', false)}
+                                onPointerLeave={() => setTouchKey('ArrowDown', false)}
+                                onPointerCancel={() => setTouchKey('ArrowDown', false)}
+                            >
+                                ▼
+                            </button>
+                        </div>
                     </div>
                 </div>
             </>

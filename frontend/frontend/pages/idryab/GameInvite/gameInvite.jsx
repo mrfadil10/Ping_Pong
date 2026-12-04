@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import 'react-toastify/dist/ReactToastify.css';
 import { ToastContainer } from 'react-toastify';
-import "./gameinvite.css";
+import "./gameInvite.css";
 import accept from "../../../assets/accept.png";
 import close from "../../../assets/close.png";
 import { useData } from '../../../DatasContext';

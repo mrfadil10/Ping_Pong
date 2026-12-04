@@ -2,8 +2,8 @@ import { useEffect, useState, useRef } from "react";
 import "../style/Home.css";
 import logo from "../assets/logo.svg";
 import home from "../assets/ho.jpeg";
-import home1 from "../assets/homo1_1.svg";
-import home3 from "../assets/homo2.svg";
+import home1 from "../assets/Homo1_1.svg";
+import home3 from "../assets/Homo2.svg";
 import Login from "../pages/Login";
 import Register from "../pages/Register";
 import { Navigate, useNavigate } from "react-router-dom"
@@ -53,14 +53,13 @@ function Home() {
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, []);
-    const [code, setCode] = useState("");
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
-        setCode(params.get("code"));
-        if (code) {
-          handleIntraOAuthCallback(code);
+        const oauthCode = params.get("code");
+        if (oauthCode) {
+            handleIntraOAuthCallback(oauthCode);
         }
-      }, [code]);
+    }, []);
       
       const handleIntraOAuthCallback = async (code) => {
         try {

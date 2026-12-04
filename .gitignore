@@ -1,0 +1,30 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*client_secret*.json
+
+# Dependencies & build artifacts
+node_modules/
+dist/
+build/
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+
+# Generated TLS certificates
+backend/dg_registration/ssl/*.pem
+frontend/ssl/
+
+# Runtime database & log volumes
+database/volume/
+logs/
+backend/nginx/logs/
+backend/dg_registration/dg_volume/media/
+Graf_Pro/grafana/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp

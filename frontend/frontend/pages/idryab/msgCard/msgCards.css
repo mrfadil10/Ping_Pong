@@ -1,51 +1,64 @@
 .user-cards {
-  background-color: #DDD6E7;
+  background-color: var(--surface-muted);
+  border: 1px solid rgba(0, 240, 255, 0.28);
   display: flex;
   align-items: center;
-  padding-left: 15px;
-  width: 280px;
-  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.29);
+  gap: 10px;
+  padding: 8px 14px;
+  box-sizing: border-box;
+  width: 100%;
+  clip-path: var(--cyber-clip-sm);
+  box-shadow: var(--shadow-card);
+  transition: background-color 180ms ease, border-color 180ms ease;
 }
 
-.user-cards .user-info{
-  color: black;
-  font-size: 5px;
+.user-cards .user-info {
+  color: var(--text-primary);
 }
-.user-cards .user-info .user-name{
-  font-size: 17px;
+.user-cards .user-info .user-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
 }
 
-.user-cards:hover{
-  background-color: #D8CFE3;
+.user-cards:hover {
+  background-color: var(--surface-tint-hover);
+  border-color: var(--accent-yellow);
   cursor: pointer;
 }
 
-.user-cards .ppc img{
-  width: 30px;
-  height: 30px;
-  border: 2px solid black;
-  border-radius: 200rem;
-  background-color: white;
-  box-shadow: 0 3px 5px 
-  rgba(0, 0, 0, 0.29);
+.user-cards .ppc {
   position: relative;
-  top: 7px;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
 }
 
-.user-cards .status-indicator{
-  position: relative;
-  bottom: 10px;
-  left: 28px;
+.user-cards .ppc img {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border: 2px solid var(--accent-cyan);
   border-radius: 50%;
-  width: 5px;
-  height: 5px;
-  border: 2px solid #000000;
+  background-color: var(--surface-white);
+  display: block;
+}
+
+.user-cards .status-indicator {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #05060b;
 }
 
 .user-cards .online {
-  background-color: #00FF47;
+  background-color: #22c55e;
 }
 
 .user-cards .offline {
-  background-color: #ff0000;
+  background-color: #ff0055;
 }

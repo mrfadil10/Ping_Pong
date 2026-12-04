@@ -12,8 +12,8 @@ from .models import UserProfile
 # --------------------------------------->> Game start
 import random
 import asyncio
+import uuid
 from .models import GameResult
-import time
 
 class PongConsumer(AsyncWebsocketConsumer):
     rooms = {}
@@ -21,21 +21,32 @@ class PongConsumer(AsyncWebsocketConsumer):
 
     async def connect(self):
         self.all_names = self.scope['url_route']['kwargs']['room_name']
-        if ("_" in self.all_names):
-            self.username, self.sender, self.receiver = self.all_names.split('_')
+        parts = self.all_names.split('_')
+        if len(parts) == 3:
+            self.username, self.sender, self.receiver = parts
         else:
             self.username = self.all_names
             self.sender = self.receiver = "null"
-        # return
-        self.user_obj = await sync_to_async(UserProfile.objects.select_related('user').get)(user__username=self.username)
+
+        auth_user = self.scope.get("user")
+        if not auth_user or not auth_user.is_authenticated or auth_user.username != self.username:
+            await self.close(code=4001)
+            return
+
+        try:
+            self.user_obj = await sync_to_async(UserProfile.objects.select_related('user').get)(user__username=self.username)
+        except UserProfile.DoesNotExist:
+            await self.close(code=4004)
+            return
         self.profile_image = self.user_obj.profile_image.name
 
         for room_name, room in self.rooms.items():
             if self.username in room['players_name'].values():
+                await self.close(code=4009)
                 return
         # Case 1: self.username equals self.sender (create a new room and add username)
         if self.username == self.sender:
-            self.room_name = f'invite_pong_room_{len(self.rooms) + 1}'
+            self.room_name = f'invite_pong_room_{uuid.uuid4().hex[:8]}'
             self.rooms[self.room_name] = self.create_new_room()
             room = self.rooms[self.room_name]
 
@@ -66,9 +77,12 @@ class PongConsumer(AsyncWebsocketConsumer):
                 self.room_name = available_room
             else:
                 # Create a new room
-                self.room_name = f'pong_room_{len(self.rooms) + 1}'
+                self.room_name = f'pong_room_{uuid.uuid4().hex[:8]}'
                 self.rooms[self.room_name] = self.create_new_room()
             room = self.rooms[self.room_name]
+        else:
+            await self.close(code=4000)
+            return
 
         self.room_group_name = f'game_{self.room_name}'
 
@@ -128,25 +142,22 @@ class PongConsumer(AsyncWebsocketConsumer):
         }
 
     async def disconnect(self, close_code):
-        # print(f"WebSocket disconnected. Close code: {close_code}")
-        if hasattr(self, 'room_name'):
+        if hasattr(self, 'room_name') and self.room_name in self.rooms:
             room = self.rooms[self.room_name]
-            if self.user_role in room['players']:
+            if hasattr(self, 'user_role') and self.user_role in room['players']:
                 del room['players'][self.user_role]
-            # room['game_state'] = self.create_new_game_state()
-            room['game_state']['scores'][self.user_role] = 0
-            if self.user_role == 'user1':
-                room['game_state']['scores']['user2'] = room['game_state']['score_max']
-                # await self.save_game_result(room, 'user2', room['game_state']['scores']['user1'], room['game_state']['scores']['user2'], room['game_state']['ball']['fit_u1'], room['game_state']['ball']['fit_u2'])
-            else:
-                room['game_state']['scores']['user1'] = room['game_state']['score_max']
-                # await self.save_game_result(room, 'user1', room['game_state']['scores']['user1'], room['game_state']['scores']['user2'], room['game_state']['ball']['fit_u1'], room['game_state']['ball']['fit_u2'])
+                room['game_state']['scores'][self.user_role] = 0
+                if self.user_role == 'user1':
+                    room['game_state']['scores']['user2'] = room['game_state']['score_max']
+                else:
+                    room['game_state']['scores']['user1'] = room['game_state']['score_max']
             room['game_state']['status'] = 'quit'
             if room['game_loop_task']:
                 room['game_loop_task'].cancel()
                 room['game_loop_task'] = None
             if len(room['players']) == 0:
                 del self.rooms[self.room_name]
+                self.last_collision_user.pop(self.room_name, None)
             else:
                 await self.send_game_state()
             await self.channel_layer.group_discard(
@@ -160,6 +171,8 @@ class PongConsumer(AsyncWebsocketConsumer):
                 if self.username in room['players_name'].values():
                     self.room_name = room_name
                     break
+        if not hasattr(self, 'room_name') or self.room_name not in self.rooms:
+            return
         room = self.rooms[self.room_name]
         data = json.loads(text_data)
         if data['type'] == 'score_max':
@@ -289,16 +302,17 @@ class PongConsumer(AsyncWebsocketConsumer):
         )
     
     async def game_loop(self, room):
-        # print(f"Game loop started for room {self.room_name}")
         try:
             self.last_collision_user[self.room_name] = None
             room = self.rooms[self.room_name]
-            time.sleep(2)
+            await asyncio.sleep(2)
             room['game_state']['status'] = 'running'
             await self.send_game_state()
-            time.sleep(2)###
+            await asyncio.sleep(2)
             while True:
-                room = self.rooms[self.room_name]###
+                if self.room_name not in self.rooms:
+                    return
+                room = self.rooms[self.room_name]
                 if len(room['players']) < 2:
                     room['game_state']['status'] = 'waiting'
                     await self.send_game_state()
@@ -520,15 +534,20 @@ def check_blockedList(blocker, blocked_user):
 onine_userslist = []
 class PrivateChat(AsyncWebsocketConsumer):
     async def connect(self):
-        self.username = self.scope['url_route']['kwargs']['room_name']
+        kwargs = self.scope['url_route']['kwargs']
+        self.username = kwargs.get('room_name') or kwargs.get('accepter_name')
+        auth_user = self.scope.get("user")
+        if not self.username or not auth_user or not auth_user.is_authenticated or auth_user.username != self.username:
+            await self.close(code=4001)
+            return
+
         self.room_group_name = f"prv_chat_{self.username}_channel"
 
         # Join room group(every user has a group that contain one or multiple channel_namezzz)
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
-        # everyone connected(online), I add them to the active_users group, and everytime someone connected I broadcast the onine_userslist to everyone in this group.
         await self.channel_layer.group_add("active_users", self.channel_name)
-        # update the list of online userzzz
-        onine_userslist.append(self.username)
+        if self.username not in onine_userslist:
+            onine_userslist.append(self.username)
         await self.channel_layer.group_send(
             "active_users",
             {
@@ -540,22 +559,23 @@ class PrivateChat(AsyncWebsocketConsumer):
         await self.accept()
 
     async def disconnect(self, close_code):
-        #Leave the group
-        await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
-        await self.channel_layer.group_discard("active_users", self.channel_name)
-        onine_userslist.remove(self.username)
-        await self.channel_layer.group_send(
-            "active_users",
-            {
-                'type': 'status_update',
-                'online_users': onine_userslist,
-                'typeofmsg': "status_update"
-            }
-        )
+        if hasattr(self, 'room_group_name'):
+            await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
+            await self.channel_layer.group_discard("active_users", self.channel_name)
+        if hasattr(self, 'username') and self.username in onine_userslist:
+            onine_userslist.remove(self.username)
+            await self.channel_layer.group_send(
+                "active_users",
+                {
+                    'type': 'status_update',
+                    'online_users': onine_userslist,
+                    'typeofmsg': "status_update"
+                }
+            )
 
     async def receive(self, text_data):
         data = json.loads(text_data)
-        sender = data['sender']
+        sender = self.username
         receiver = data['receiver']
         message = data['message']
         typeofmsg = data['typeofmsg']

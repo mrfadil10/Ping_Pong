@@ -26,12 +26,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-rg*c!$q$8@guo1l6-5n0kv+i!nbyxn2gc(8^nnzp%)w%k!f+*4'
+SECRET_KEY = os.getenv(
+    'DJANGO_SECRET_KEY',
+    'django-insecure-rg*c!$q$8@guo1l6-5n0kv+i!nbyxn2gc(8^nnzp%)w%k!f+*4',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes')
 
-ALLOWED_HOSTS = ["*"]
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.getenv('DJANGO_ALLOWED_HOSTS', '*').split(',')
+    if h.strip()
+]
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -199,19 +206,33 @@ STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_ALL_ORIGINS = os.getenv('CORS_ALLOW_ALL_ORIGINS', 'True').lower() in ('1', 'true', 'yes')
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
+    if origin.strip()
+]
+CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWS_CREDENTIALS = True
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'  # Serveur SMTP de votre fournisseur de messagerie
 EMAIL_PORT = 587  # Utilisez 587 pour TLS ou 465 pour SSL
 EMAIL_USE_TLS = True  # Utilisez True pour TLS, False pour SSL
 EMAIL_USE_SSL = False  # Utilisez True pour SSL, False pour TLS
-EMAIL_HOST_USER =  os.getenv("VITE_EMAIL") # Votre adresse email 
-EMAIL_HOST_PASSWORD = os.getenv("VITE_EMAIL_PASSWORD")  # Votre mot de passe email
+EMAIL_HOST_USER = os.getenv("VITE_EMAIL")
+EMAIL_HOST_PASSWORD = os.getenv("VITE_EMAIL_PASSWORD")
+if (
+    not EMAIL_HOST_USER
+    or EMAIL_HOST_USER == "test-sender@example.com"
+    or not EMAIL_HOST_PASSWORD
+    or EMAIL_HOST_PASSWORD == "test-app-password-placeholder"
+):
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 
 AUTHENTICATION_BACKENDS = (
     'django.contrib.auth.backends.ModelBackend',

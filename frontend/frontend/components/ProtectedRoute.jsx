@@ -1,64 +1,56 @@
-import { useEffect, useState } from "react";
-import { Navigate, useNavigate, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ACCESS_TOKEN, REFRESH_TOKEN} from "../constants";
+import { ACCESS_TOKEN } from "../constants";
 
-function ProtectedRoute({ children }) {
-  const [isDeleted, setIsDeleted] = useState(null); // État pour savoir si l'utilisateur est supprimé
-  const [isAuthenticated, setIsAuthenticated] = useState(false); // Vérifie si l'utilisateur est authentifié
+function ProtectedRoute({ children, redirect = true }) {
   const navigate = useNavigate();
-  const location = useLocation(); // Pour récupérer l'URL actuelle
+  const location = useLocation();
+  const token = localStorage.getItem(ACCESS_TOKEN);
 
   useEffect(() => {
-    const checkUserStatus = async () => {
-      const token = localStorage.getItem(ACCESS_TOKEN);
+    if (!token) return;
+    let active = true;
 
-      if (token) {
-        setIsAuthenticated(true); // L'utilisateur est authentifié s'il a un token
-        try {
-          const userStatus = await axios.get(`https://${window.location.hostname}/api/user/is_deleted/`, {
+    const checkUserStatus = async () => {
+      try {
+        const userStatus = await axios.get(
+          `https://${window.location.hostname}/api/user/is_deleted/`,
+          {
             headers: {
               Authorization: `Bearer ${token}`,
             },
-          });
-          
-          // Si le compte est supprimé, redirige vers la page de réactivation
-          if (userStatus.data.is_deleted) {
-            setIsDeleted(true);
-            if (location.pathname !== "/RestoreAccount") {
-              navigate("/RestoreAccount"); // Redirection vers la page de réactivation
-            }
-          } else {
-            setIsDeleted(false); // Si le compte n'est pas supprimé
-            // Si l'utilisateur essaie d'aller sur la page de réactivation, rediriger ailleurs
-            if (location.pathname === "/RestoreAccount") {
-              navigate("/"); // Par exemple, redirige vers la page d'accueil
-            }
           }
-        } catch (error) {
-          // console.error("Error fetching user status:", error);
-          setIsDeleted(false); // En cas d'erreur, on suppose que l'utilisateur n'est pas supprimé
+        );
+
+        if (!active) return;
+
+        if (userStatus.data.is_deleted) {
+          if (location.pathname !== "/RestoreAccount") {
+            navigate("/RestoreAccount", { replace: true });
+          }
+        } else if (location.pathname === "/RestoreAccount") {
+          navigate("/", { replace: true });
         }
-      } else {
-        setIsAuthenticated(false); // Si aucun token, l'utilisateur n'est pas authentifié
+      } catch {
+        // Ignore transient status-check failures so routes stay responsive
       }
     };
 
     checkUserStatus();
-  }, [navigate, location]); // Re-exécuter lorsque navigate ou location change
+    return () => {
+      active = false;
+    };
+  }, [token, navigate, location.pathname]);
 
-  // Si l'utilisateur est authentifié et son compte n'est pas supprimé, autoriser l'accès à la route protégée
-  if (isAuthenticated && isDeleted === false) {
-    return children; // Afficher la route protégée
+  if (!token) {
+    if (!redirect || location.pathname === "/") {
+      return null;
+    }
+    return <Navigate to="/" replace />;
   }
 
-  // Si l'utilisateur est authentifié et son compte est supprimé, on affiche la page protégée aussi
-  if (isAuthenticated && isDeleted === true) {
-    return children; // Afficher la route protégée
-  }
-
-  // Si l'utilisateur n'est pas authentifié ou si son compte est supprimé, rediriger
-  return null; // Affiche rien tant que l'état de l'utilisateur n'est pas encore déterminé
+  return children;
 }
 
 export default ProtectedRoute;

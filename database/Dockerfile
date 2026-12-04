@@ -1,8 +1,8 @@
-FROM postgres:latest
+FROM postgres:16
 
 ENV POSTGRES_DB=Registration_db
-ENV POSTGRES_USER=osarsar
-ENV POSTGRES_PASSWORD=osarsar
+ENV POSTGRES_USER=mfadil
+ENV POSTGRES_PASSWORD=mfadil
 WORKDIR /home
 
 

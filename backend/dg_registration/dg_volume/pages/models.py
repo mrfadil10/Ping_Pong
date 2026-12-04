@@ -13,7 +13,6 @@ import json
 from django.core.serializers.json import DjangoJSONEncoder
 
 class GameResult(models.Model):
-    placeholder_user = User.objects.first()
     player1 = models.CharField(max_length=50, default='user1')
     player2 = models.CharField(max_length=50, default='user2')
     imagePlayer1 = models.ImageField(upload_to='game_images/', default='game_images/default_game_image.jpg', null=True, blank=True)

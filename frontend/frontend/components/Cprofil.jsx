@@ -1,115 +1,193 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import api from "../api";
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { toast } from 'react-toastify';
 import "../style/Cprofil.css";
 import Friends from "../components/Friends";
-import FriendReq from './FriendReq'
+import FriendReq from './friendReq';
 import FriendBlock from "./FriendBlock";
 
 import { useData } from '../DatasContext';
+import PageSkeleton from "./PageSkeleton";
 
 function Cprofil({ profile }) {
-    const {Notifs} = useData();
+    const { setNotifications, loadNotifications } = useData();
     const [allfriends, setAllfriends] = useState([]);
     const [reqfriends, setReqfriends] = useState([]);
-    const [blocklist, setblocklist] = useState([]);
-    const [openfriends, setOpenFriends] = useState(true);
-    const [openrequests, setOpenReq] = useState(false);
-    const [openblock, setOpenBlock] = useState(false);
+    const [blocklist, setBlocklist] = useState([]);
+    const [activeTab, setActiveTab] = useState("friends");
+    const [loadingTab, setLoadingTab] = useState(false);
 
-    if (!profile)
-        return <div>Loading...</div>;
     useEffect(() => {
-        if(openfriends == true)
-        {
-            api
-                .get(`https://${window.location.hostname}/api/friends/`)
+        if (!profile) return;
+        let cancelled = false;
+        setLoadingTab(true);
+
+        if (activeTab === "friends") {
+            api.get(`https://${window.location.hostname}/api/friends/`)
                 .then((res) => {
-                    setAllfriends(res.data);
+                    if (!cancelled) setAllfriends(Array.isArray(res.data) ? res.data : []);
+                })
+                .catch(() => {
+                    if (!cancelled) toast.error("Error fetching friends list");
+                })
+                .finally(() => {
+                    if (!cancelled) setLoadingTab(false);
+                });
+        } else if (activeTab === "requests") {
+            api.get(`https://${window.location.hostname}/api/loadnotifications/`)
+                .then((res) => {
+                    if (!cancelled) setReqfriends(Array.isArray(res.data) ? res.data : []);
                 })
                 .catch((err) => {
-                    toast.error("Error fetching friends list");
+                    if (!cancelled) toast.error(err?.response?.data?.detail || "Error fetching friend requests");
+                })
+                .finally(() => {
+                    if (!cancelled) setLoadingTab(false);
+                });
+        } else if (activeTab === "blocked") {
+            api.get(`https://${window.location.hostname}/api/block_list/`)
+                .then((res) => {
+                    if (!cancelled) setBlocklist(Array.isArray(res.data?.blocked_users) ? res.data.blocked_users : []);
+                })
+                .catch(() => {
+                    if (!cancelled) toast.error("Error fetching blocked users");
+                })
+                .finally(() => {
+                    if (!cancelled) setLoadingTab(false);
                 });
         }
-    }, [openfriends]);
 
-    const loadNotifications = async () => {
-        try {
-          const res = await api.get( `https://${window.location.hostname}/api/loadnotifications/`);//loadnotifications/
-          setReqfriends(res.data);
-        } catch (err) { toast.error(err);}
+        return () => {
+            cancelled = true;
+        };
+    }, [activeTab, profile?.username]);
+
+    if (!profile)
+        return <PageSkeleton compact />;
+
+    const percentValue = Math.min(100, Math.max(0, Number(profile.percent) || 0));
+    const imageSrc = profile.profile_image
+        ? (profile.profile_image.startsWith("http")
+            ? profile.profile_image
+            : `https://${window.location.hostname}${profile.profile_image.startsWith("/") ? "" : "/media/"}${profile.profile_image}`)
+        : `https://${window.location.hostname}/media/profile_images/default_profile_image.jpg`;
+
+    const handleFriendRemoved = (friendUsername) => {
+        setAllfriends((prev) => prev.filter((f) => f.username !== friendUsername));
     };
 
-    useEffect(() => {
-        if(openrequests == true)
-            loadNotifications();
-    }, [openrequests]);
-
-    useEffect(() => {
-        if(openblock == true)
-        {
-            api
-                .get(`https://${window.location.hostname}/api/block_list/`)
-                .then((res) => {
-                    setblocklist(res.data.blocked_users);
-                })
-                .catch((err) => {console.error(err);});
+    const handleRequestHandled = (friendUsername, accepted) => {
+        setReqfriends((prev) => prev.filter((r) => r.username !== friendUsername));
+        if (setNotifications) {
+            setNotifications((prev) => prev.filter((n) => (n?.username || n?.senderName) !== friendUsername));
         }
-    }, [openblock]);
+        if (accepted && loadNotifications) {
+            loadNotifications();
+        }
+    };
+
+    const handleUnblocked = (friendUsername) => {
+        setBlocklist((prev) => prev.filter((name) => name !== friendUsername));
+    };
 
     return (
         <div className="profil_alls">
             <div className="profil">
                 <div className="block_img">
-                    <img src={`https://${window.location.hostname}${profile.profile_image}`} alt="Profile" className="image"/>
+                    <img src={imageSrc} alt="Profile" className="image" />
                     <div className="on">
-                    <div className={profile.is_online ? 'online' : 'offline'}></div>
-                    <p>{profile.is_online ? "Online" : "Offline"}</p>
+                        <div className={profile.is_online ? 'online' : 'offline'}></div>
+                        <p>{profile.is_online ? "Online" : "Offline"}</p>
                     </div>
-                    
                 </div>
 
                 <div className="block_user">
                     <h1 className="username">{profile.username}</h1>
-                    <h1 className="level">Level {profile.level}</h1>
-                    {/* <p className="percent">{profile.percent}%</p> */}
+                    <h1 className="level">Level {profile.level ?? 0}</h1>
                     <div className="percent-container">
-                        <div className="percent-fill" style={{ width: `${profile.percent}%` } }></div>
-                        <p className="percent-text">{profile.percent}%</p>
+                        <div className="percent-fill" style={{ width: `${percentValue}%` }}></div>
+                        <p className="percent-text">{percentValue}%</p>
                     </div>
                 </div>
             </div>
 
             <div className="options">
-                <div onClick={() => {setOpenFriends(true); setOpenReq(false); setOpenBlock(false);}}>Friends</div>
-                <div onClick={() => {setOpenReq(true); setOpenFriends(false); setOpenBlock(false);}}>Requests</div>
-                <div onClick={() => {setOpenBlock(true); setOpenFriends(false); setOpenReq(false);}}>Blocked</div>
+                <button
+                    type="button"
+                    className={activeTab === "friends" ? "tab-active" : ""}
+                    onClick={() => setActiveTab("friends")}
+                >
+                    Friends
+                </button>
+                <button
+                    type="button"
+                    className={activeTab === "requests" ? "tab-active" : ""}
+                    onClick={() => setActiveTab("requests")}
+                >
+                    Requests
+                </button>
+                <button
+                    type="button"
+                    className={activeTab === "blocked" ? "tab-active" : ""}
+                    onClick={() => setActiveTab("blocked")}
+                >
+                    Blocked
+                </button>
             </div>
 
+            {activeTab === "friends" && (
+                <div className="friendlist">
+                    {loadingTab && allfriends.length === 0 ? (
+                        <p className="friendlist-empty">Loading friends...</p>
+                    ) : allfriends.length > 0 ? (
+                        allfriends.map((friend) => (
+                            <Friends
+                                key={friend.id || friend.username}
+                                friendusername={friend.username}
+                                onRemoved={handleFriendRemoved}
+                            />
+                        ))
+                    ) : (
+                        <p className="friendlist-empty">No friends added yet.</p>
+                    )}
+                </div>
+            )}
 
-            {openfriends && (<div className="friendlist">
-                {allfriends.map((friend) => (
-                    <div key={friend.id}>
-                        <div><Friends  friendusername={friend.username}/></div>
-                    </div>
-                ))}
-            </div> )}
-            {openrequests && (<div className="friendlist" >
-                {reqfriends.map((req, index) => (
-                    <div key={index}>
-                        <div><FriendReq  friendusername={req.username}/></div>
-                    </div>
-                ))}
-            </div> )}
-            {openblock && (<div className="friendlist" >
-                {blocklist.map((blockedfr, index) => (
-                    <div key={index}>
-                        <div><FriendBlock  friendusername={blockedfr}/></div>
-                    </div>
-                ))}
-            </div> )}
-            <ToastContainer />
+            {activeTab === "requests" && (
+                <div className="friendlist">
+                    {loadingTab && reqfriends.length === 0 ? (
+                        <p className="friendlist-empty">Loading requests...</p>
+                    ) : reqfriends.length > 0 ? (
+                        reqfriends.map((req) => (
+                            <FriendReq
+                                key={req.id || req.username}
+                                friendusername={req.username}
+                                onHandled={handleRequestHandled}
+                            />
+                        ))
+                    ) : (
+                        <p className="friendlist-empty">No pending friend requests.</p>
+                    )}
+                </div>
+            )}
+
+            {activeTab === "blocked" && (
+                <div className="friendlist">
+                    {loadingTab && blocklist.length === 0 ? (
+                        <p className="friendlist-empty">Loading blocked users...</p>
+                    ) : blocklist.length > 0 ? (
+                        blocklist.map((blockedfr) => (
+                            <FriendBlock
+                                key={blockedfr}
+                                friendusername={blockedfr}
+                                onUnblocked={handleUnblocked}
+                            />
+                        ))
+                    ) : (
+                        <p className="friendlist-empty">No blocked users.</p>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

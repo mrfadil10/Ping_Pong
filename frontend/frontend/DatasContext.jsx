@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from "./api";
+import { ACCESS_TOKEN } from "./constants";
 import useWebSocket, { ReadyState } from "react-use-websocket";
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -21,17 +22,22 @@ export const DatasProvider = ({ children }) => {
 
   const getUserProfile = async () => {
     try {
-      const res = await api.get( `https://${window.location.hostname}/api/user/profile/`);
+      const res = await api.get(`https://${window.location.hostname}/api/user/profile/`);
       res.data.is_online = true;
       localStorage.setItem('user', JSON.stringify(res.data));
-    } catch (err) { toast.error(err);}
+      setUser(res.data);
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || err?.message || "Failed to load profile");
+    }
   };
   
   const loadNotifications = async () => {
     try {
-      const res = await api.get( `https://${window.location.hostname}/api/loadnotifications/`);//loadnotifications/
+      const res = await api.get(`https://${window.location.hostname}/api/loadnotifications/`);
       setNotifications(res.data);
-    } catch (err) { toast.error(err);}
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || err?.message || "Failed to load notifications");
+    }
   };
   
   //======================== Check user if authed, then fetch the profile and laod notificationzzz from DB========================
@@ -47,14 +53,26 @@ export const DatasProvider = ({ children }) => {
   
   const userObj = localStorage.getItem("user");
   useEffect(() => {
-    if (userObj)
-      setUser(JSON.parse(userObj));
+    if (userObj) {
+      try {
+        const parsed = JSON.parse(userObj);
+        if (parsed && typeof parsed === 'object') {
+          setUser(parsed);
+        }
+      } catch {
+        localStorage.removeItem("user");
+      }
+    }
   }, []);
   
   const [datas, setDatas] = useState([]);
-  const [FriendReq, setFriendReq] = useState([]);
-  const [InviteGame, setInviteGame] = useState([]);
-  const wsUrl = user?.username ? `wss://${window.location.hostname}/api/ws/prvchat/${user?.username}/` : null;
+  const [FriendReq, setFriendReq] = useState(null);
+  const [InviteGame, setInviteGame] = useState(null);
+  const accessToken = localStorage.getItem(ACCESS_TOKEN);
+  const wsUrl =
+    user?.username && accessToken
+      ? `wss://${window.location.hostname}/api/ws/prvchat/${user.username}/?token=${encodeURIComponent(accessToken)}`
+      : null;
 
   const { sendJsonMessage, getWebSocket } = useWebSocket(wsUrl, {
     onOpen: () => {
@@ -67,16 +85,21 @@ export const DatasProvider = ({ children }) => {
     },
     onMessage: (e) => {
       const data = JSON.parse(e.data);
-      if(data.typeofmsg === "friend_request")
+      if(data.typeofmsg === "friend_request") {
         setFriendReq(data);
-      else if(data.typeofmsg === "invite_to_game")
-        {
-          setInviteGame(data);
+        if (data?.senderName) {
+          setNotifications((prev) => {
+            const exists = prev.some((item) => (item?.username || item?.senderName) === data.senderName);
+            return exists ? prev : [{ username: data.senderName, senderName: data.senderName }, ...prev];
+          });
         }
-      else if(data.typeofmsg === "status_update")
+      } else if(data.typeofmsg === "invite_to_game") {
+        setInviteGame(data);
+      } else if(data.typeofmsg === "status_update") {
         localStorage.setItem('online_users', JSON.stringify(data?.online_users || []));
-      else
+      } else {
         setDatas((prevMessages) => [...prevMessages, data]);
+      }
     }
   });
     useEffect(() => {
@@ -87,7 +110,7 @@ export const DatasProvider = ({ children }) => {
     }, [sendJsonMessage, getWebSocket]);
 
   return (
-    <DatasContext.Provider value={{ datas, setDatas, FriendReq, InviteGame, Notifs, user, setUser, isAuthenticated, setIsAuthenticated, sendJsonMessage, currentRound, setCurrentRound
+    <DatasContext.Provider value={{ datas, setDatas, FriendReq, setFriendReq, InviteGame, Notifs, setNotifications, loadNotifications, user, setUser, isAuthenticated, setIsAuthenticated, sendJsonMessage, currentRound, setCurrentRound
       , players, setPlayers, winners, setWinners, color, setColor, round, setRound, next, setNext, i, setI
       }}>
         {children}

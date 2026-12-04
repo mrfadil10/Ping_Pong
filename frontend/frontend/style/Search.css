@@ -1,39 +1,71 @@
 .search{
     display: flex;
     align-items: center;
-    column-gap: 15px;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 12px;
+    width: 100%;
+    max-width: 100%;
 }
 
 .search input{
-    width: 300px;
-    height: 50px;
-    border-radius: 150px;
-    border: none;
-    box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.3);
-    padding-left: 55px;
-    background-color: #F4F5FA;
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    height: 48px;
+    box-sizing: border-box;
+    clip-path: var(--cyber-clip-sm);
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    box-shadow: var(--shadow-card);
+    padding-left: 52px;
+    padding-right: 16px;
+    background-color: var(--surface-card);
+    color: var(--text-primary);
     font-size: 15px;
     background-image: url("../assets/search.png");
-    background-size: 20px 20px;
-    background-position: 25px center; /* Position de l'image dans l'input */
+    background-size: 18px 18px;
+    background-position: 22px center;
     background-repeat: no-repeat;
+    outline: none;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.search input:focus {
+    border-color: var(--accent-yellow);
+    box-shadow: 0 0 0 2px rgba(252, 238, 10, 0.2);
 }
 
 .search input::placeholder{
-    color: rgb(112, 112, 112);
+    color: var(--text-secondary);
+}
+
+.search .notif_full{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    background-color: var(--surface-card);
+    border: 1px solid rgba(0, 240, 255, 0.42);
+    clip-path: var(--cyber-clip-sm);
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    transition: background-color 180ms ease, border-color 180ms ease, transform 180ms var(--ease-smooth);
+}
+
+.search .notif_full:hover,
+.search .notif_full.active{
+    background-color: var(--surface-tint-hover);
+    border-color: var(--accent-yellow);
+    box-shadow: var(--glow-cyan);
+    transform: translateY(-1px);
 }
 
 .search .notif{
-    background-color: #F4F5FA;
-    border-radius: 100px;
-    box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.3);
-}
-
-
-/* .search .notif_full{
-    background-color: aqua;
-} */
-.search .notif:hover{
-    cursor: pointer;
-    background-color: #e0d5f1;
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    filter: brightness(0) invert(0.92);
 }

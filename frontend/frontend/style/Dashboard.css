@@ -1,92 +1,136 @@
 .dash_all{
-    width: calc(100vw - 277px);
-    height: 100vh;
-    background-image: url('../assets/homeback.jpg');
-    display: flex;
-    align-items: center;
-    justify-content: space-evenly;
-
+    width: 100%;
+    min-height: 100vh;
+    padding: 28px 24px;
+    box-sizing: border-box;
+    background: var(--bg-canvas);
+    display: grid;
+    color: var(--text-primary);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 24px;
+    align-items: start;
+    align-content: center;
 }
 
 .dash_all .dright {
-    height: 100vh;
+    width: 100%;
+    max-width: 650px;
+    justify-self: center;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    row-gap: 30px;
+    row-gap: 20px;
 }
 
 .dash_all .dright .ProgressChart {
-    width:  650px;
+    width: 100%;
 }
 
-.dash_all .dright .ach_full
-{
+.dash_all .dright .ach_full {
     width: 100%;
     display: flex;
-    justify-content: center;
-    column-gap: 20px;
+    justify-content: space-between;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 16px;
     position: relative;
 }
 
-.dash_all .dright .ach_full .nb_all
-{
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;   
+.dash_all .dright .ach_full .Myachievements {
+    flex: 1 1 280px;
+    min-width: 0;
 }
 
+.dash_all .dright .ach_full .nb_all {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    flex: 1 1 180px;
+}
 
 .dash_all .wl {
     display: flex;
-    width: 590px;
+    width: 100%;
+    max-width: 590px;
     justify-content: space-between;
-    position: relative;
-    bottom: 20px;
+    gap: 16px;
+    flex-wrap: wrap;
 }
 
 .dash_all .nbra {
-    background-color: #F4F5FA;
-    width: 230px;
-    height: 100px;
+    background-color: var(--surface-card);
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    border-left: 3px solid var(--accent-yellow);
+    width: 100%;
+    flex: 1;
+    min-width: 150px;
+    min-height: 100px;
     font-size: 20px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    border-radius: 5px;
-    box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.3);
+    clip-path: var(--cyber-clip-sm);
+    box-shadow: var(--shadow-card);
+    padding: 12px;
+    box-sizing: border-box;
 }
 
 .dash_all .nbra_total {
-    background-color: #F4F5FA;
-    width: 590px;
-    height: 125px;
+    background-color: var(--surface-card);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    border-left: 3px solid var(--accent-cyan);
+    width: 100%;
+    max-width: 590px;
+    min-height: 112px;
     font-size: 20px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    border-radius: 5px;
-    box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.3);
+    clip-path: var(--cyber-clip);
+    box-shadow: var(--shadow-card);
+    padding: 12px;
+    box-sizing: border-box;
 }
 
 .dash_all .nbr {
-    font-size: 20px;
-    filter: drop-shadow(0 8px 16px rgba(102, 102, 102, 0.5));
-    color: #360A71;
-}
-.dash_all .nbra .dtitle{
-    filter: drop-shadow(0 8px 16px rgba(102, 102, 102, 0.5));
-    font-size: 15px;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent-yellow);
+    text-shadow: 0 0 12px rgba(252, 238, 10, 0.45);
 }
 
+.dash_all .nbra .dtitle,
+.dash_all .nbra_total .dtitle{
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: center;
+}
 
 .dash_all .dleft {
-    height: 100vh;
+    width: 100%;
+    max-width: 590px;
+    justify-self: center;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    row-gap: 30px;
+    align-items: center;
+    row-gap: 20px;
     position: relative;
+}
+
+.dash_all .dleft > div,
+.dash_all .dright > div {
+    width: 100%;
+    max-width: 100%;
+}
+
+@media (max-width: 1180px) {
+    .dash_all {
+        grid-template-columns: 1fr;
+        padding: 20px 16px;
+    }
 }

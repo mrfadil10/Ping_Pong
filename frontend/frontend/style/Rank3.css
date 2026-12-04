@@ -1,23 +1,26 @@
 .third-rank{
-    background-color: #F4F5FA;
-    box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.3);
-    border-radius: 10px;
-    height: 70px;
-    width: 377px;
+    background: linear-gradient(135deg, rgba(255, 0, 85, 0.14), rgba(11, 14, 28, 0.96));
+    border: 1px solid rgba(255, 0, 85, 0.62);
+    box-shadow: var(--shadow-elevated), var(--glow-violet);
+    clip-path: var(--cyber-clip);
+    min-height: 76px;
+    width: min(377px, 100%);
+    padding: 10px 16px;
+    box-sizing: border-box;
     display: flex;
     justify-content: space-around;
     align-items: center;
 }
 
-
 .third-rank .image{
-    height: 82px;
-    width: 82px;
-    background-color: white;
-    border-radius: 200px;
-    border: 2px solid black;
-    transform: translate(-70%, -30%);
-    box-shadow: 10px 10px 15px rgba(0, 0, 0, 0.3);
+    height: 76px;
+    width: 76px;
+    object-fit: cover;
+    background-color: var(--surface-muted);
+    border-radius: 50%;
+    border: 2px solid var(--accent-deep);
+    transform: translate(-60%, -26%);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
 }
 
 .third-rank .middle{
@@ -26,30 +29,54 @@
 
 .third-rank .middle .username{
     position: relative;
-    top: 15px;
-    right: 45px;
+    top: 16px;
+    right: 36px;
     font-size: 15px;
     width: 100%;
     height: 100%;
-    font-weight: bold;
-    color: black;
+    font-weight: 700;
+    color: var(--text-primary);
 }
 
 .third-rank .tropher{
-    height: 60px;
-    width: 55px;
+    height: 54px;
+    width: 52px;
     position: relative;
-    right: 15px;
-    top: 5px;
-    filter: drop-shadow(0 8px 16px rgba(102, 102, 102, 0.5));
+    right: 12px;
+    top: 4px;
+    filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.45));
 }
 
 .third-rank .rank{
-    font-size: 50px;
-    font-weight: normal;
-    font-family: 'Katibeh', cursive;
-    filter: drop-shadow(0 8px 16px rgba(102, 102, 102, 0.5));
+    font-size: 36px;
+    font-weight: 900;
+    font-family: var(--font-display);
+    color: var(--accent-deep);
+    text-shadow: 0 0 12px rgba(255, 0, 85, 0.6);
     position: relative;
-    right: 15px;
-    top: 10px;
+    right: 12px;
+    top: 4px;
+}
+
+@media (max-width: 768px) {
+    .third-rank {
+        justify-content: space-between;
+    }
+
+    .third-rank .image {
+        width: 56px;
+        height: 56px;
+        transform: none;
+    }
+
+    .third-rank .middle {
+        align-items: center;
+        gap: 10px;
+    }
+
+    .third-rank .middle .username,
+    .third-rank .tropher,
+    .third-rank .rank {
+        position: static;
+    }
 }

@@ -3,37 +3,42 @@ import '../../GameCss/TournamentSetup.css';
 import '../game';
 import '../../components/popup.css';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { useData } from '../../../../DatasContext';
+import usernameIcon from '../../../../assets/username-icon.svg';
 
-const My_tournament = ({isOpen, onClose}) => {
-  const {players, setPlayers} = useData();
-	const navigate = useNavigate();
+const My_tournament = ({ isOpen, onClose }) => {
+  const { players, setPlayers } = useData();
+  const [searchQuery, setSearchQuery] = useState('');
+  const navigate = useNavigate();
+
+  const getPlayers = () => {
+    return [...players].sort(() => Math.random() - 0.5);
+  };
 
   const handleTournament = () => {
-    const players = getPlayers();
-    setPlayers(players);
-    if (players.every(player => player.trim() !== '')) {
-      const uniquePlayers = new Set(players);
-      if (uniquePlayers.size === players.length) {
-        navigate('/show');
-      } else {
-        alert('Players must have unique names');
-      }
-    } else {
-      alert('Please enter names for all players');
+    const shuffled = getPlayers();
+    const trimmed = shuffled.map((p) => p.trim());
+    if (!trimmed.every((player) => player !== '')) {
+      toast.error('Please enter names for all 8 players');
+      return;
     }
+    const uniquePlayers = new Set(trimmed);
+    if (uniquePlayers.size !== trimmed.length) {
+      toast.error('Players must have unique names');
+      return;
+    }
+    setPlayers(trimmed);
+    navigate('/show');
   };
-  
 
   const handleInputChange = (index, value) => {
     const newPlayers = [...players];
     newPlayers[index] = value;
     setPlayers(newPlayers);
   };
-  const getPlayers = () => {
-    const shuffledPlayers = [...players].sort(() => Math.random() - 0.5);
-    return shuffledPlayers;
-  }
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
 
   return (
     <div className="card_extra">
@@ -50,24 +55,39 @@ const My_tournament = ({isOpen, onClose}) => {
           <input
             type="text"
             className="search-input"
-            placeholder="search for players"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter participants..."
           />
-          <svg className="close-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          </svg>
         </div>
 
         <div className="participants-grid">
-          {[...Array(8)].map((_, index) => (
-            <div key={index} className="participant-input">
-              <img src="/src/assets/username-icon.svg" alt="icon"/>
-              <input
-                type="text"
-                className="username-input"
-                onChange={(e) => handleInputChange(index, e.target.value)}
-                placeholder={`Player ${index + 1}`}
-              />
-            </div>
-          ))}
+          {[...Array(8)].map((_, index) => {
+            const value = players[index] || '';
+            const isMatch =
+              normalizedQuery !== '' &&
+              value.toLowerCase().includes(normalizedQuery);
+            return (
+              <div
+                key={index}
+                className="participant-input"
+                style={
+                  isMatch
+                    ? { outline: '2px solid #7c3aed', backgroundColor: '#efeafd' }
+                    : undefined
+                }
+              >
+                <img src={usernameIcon} alt="Player icon" />
+                <input
+                  type="text"
+                  className="username-input"
+                  value={value}
+                  onChange={(e) => handleInputChange(index, e.target.value)}
+                  placeholder={`Player ${index + 1}`}
+                />
+              </div>
+            );
+          })}
         </div>
 
         <div className="button-container">

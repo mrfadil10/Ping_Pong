@@ -16,7 +16,7 @@ function Login() {
   const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI;
   const CLIENT_ID = import.meta.env.VITE_CLIENT_ID;
   const STATE = import.meta.env.VITE_STATE;
-  const VITE_GOOGLE_CLIENT_ID = import.meta.env.VITE_VITE_GOOGLE_CLIENT_ID;
+  const VITE_GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 
   const [username, setUsername] = useState("")
@@ -83,7 +83,7 @@ function Login() {
 
   const handleGoogleLoginSuccess = async (response) => {
     try {
-      const result = await api.post(`https://localhost/api/auth/google/`, {
+      const result = await api.post(`https://${window.location.hostname}/api/auth/google/`, {
         id_token: response.credential,
       });
       localStorage.setItem(ACCESS_TOKEN, result.data.access);
@@ -98,8 +98,14 @@ function Login() {
     api.post(`https://${window.location.hostname}/api/send_code/`, { username })
         .then(response => {
             setStep(2);
+            setLoading(false);
+            if (response.data?.dev_code) {
+              setCode(response.data.dev_code);
+              toast.info(`Dev 2FA code: ${response.data.dev_code}`);
+            }
         })
         .catch(error => {
+          setLoading(false);
           toast.error("Error sending verification code");
         });
     };
@@ -111,7 +117,7 @@ function Login() {
               navigate("/Profil")     
           })
           .catch(error => {
-              alert("Invalid verification code");
+              toast.error("Invalid verification code");
           });
   };
 

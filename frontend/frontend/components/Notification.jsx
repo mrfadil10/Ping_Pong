@@ -9,7 +9,7 @@ import close from "../assets/close.png";
 import { useData } from "../DatasContext";
 
 function Notification() {
-  const { FriendReq } = useData();
+  const { FriendReq, setFriendReq, setNotifications } = useData();
 
   // État pour contrôler l'affichage de la notification
   const [isVisible, setIsVisible] = useState(false);
@@ -29,23 +29,53 @@ function Notification() {
     }
   }, [FriendReq]);
 
+  const clearHandledRequest = (senderName) => {
+    setIsVisible(false);
+    if (setNotifications) {
+      setNotifications((prev) => prev.filter((item) => (item?.username || item?.senderName) !== senderName));
+    }
+    if (setFriendReq) {
+      setFriendReq(null);
+    }
+  };
+
   const handleAddFriend = () => {
-    if (FriendReq) {
+    if (FriendReq?.senderName) {
+      const senderName = FriendReq.senderName;
       api
         .post(
-          `https://${window.location.hostname}/api/add_friend/${FriendReq.senderName}/`
+          `https://${window.location.hostname}/api/add_friend/${encodeURIComponent(senderName)}/`
         )
         .then((res) => {
-          toast.success(res.data.success);
+          toast.success(res.data?.success || "Friend added.");
+          clearHandledRequest(senderName);
         })
         .catch((err) => {
-          toast.error(err.response.data.error || "Error adding friend");
+          toast.error(err?.response?.data?.error || "Error adding friend");
         });
     }
   };
 
+  const handleRejectFriend = () => {
+    if (FriendReq?.senderName) {
+      const senderName = FriendReq.senderName;
+      api
+        .post(
+          `https://${window.location.hostname}/api/reject_friend/${encodeURIComponent(senderName)}/`
+        )
+        .then(() => {
+          clearHandledRequest(senderName);
+        })
+        .catch(() => {
+          setIsVisible(false);
+        });
+    } else {
+      setIsVisible(false);
+    }
+  };
+
   // Si la notification n'est pas visible, ne pas l'afficher
-  if (!isVisible) {
+  if (!isVisible || !FriendReq?.senderName) {
     return null;
   }
 
@@ -56,19 +86,18 @@ function Notification() {
         <div className="image">
           <img
             src={close}
-            alt="flag"
+            alt="Dismiss"
             style={{ width: "25px", height: "25px" }}
-            onClick={() => setIsVisible(false)} // Cacher sur clic
+            onClick={handleRejectFriend}
           />
           <img
             src={accept}
-            alt="flag"
+            alt="Accept"
             style={{ width: "25px", height: "25px" }}
             onClick={handleAddFriend}
           />
         </div>
       </div>
-      <ToastContainer />
     </div>
   );
 }

@@ -1,35 +1,78 @@
 .search-card {
-  /* width: 100%;
-  display: flex; */
-  /* justify-content: center; */
-}
-
-
-.search-card .search-picture-container{
+  width: 100%;
   position: relative;
-  left: 50px;
   display: flex;
   align-items: center;
 }
-.search-card .search-picture-container .search-picture{
-  width: 20px;
-  height: 20px;
-  position: relative;
-  top: 40px;
-  right: 20px;
+
+.search-card .search-picture-container {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 4px;
+  cursor: pointer;
+  z-index: 2;
 }
 
-.search-card .search-info input{
-  height: 60px;
-  width: 300px;
-  border-radius: 15px;
-  border: none;
-  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.29);
-  background-color: #F6F6F6;
-  padding-left: 60px;
+.search-card .search-picture-container .search-picture {
+  width: 15px;
+  height: 15px;
+  color: var(--accent-cyan);
 }
-.search-card .search-info input::placeholder{
-  font-size: 20px;
-  position: relative;
-  top: 2px;
+
+.search-card .search-info {
+  width: 100%;
+}
+
+.search-card .search-info input {
+  height: 44px;
+  width: 100%;
+  box-sizing: border-box;
+  clip-path: var(--cyber-clip-sm);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  box-shadow: var(--shadow-card);
+  background-color: var(--surface-muted);
+  color: var(--text-primary);
+  padding: 0 36px 0 40px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.search-card .search-info input:focus {
+  border-color: var(--accent-yellow);
+  box-shadow: 0 0 0 2px rgba(252, 238, 10, 0.16);
+}
+
+.search-card .search-info input::placeholder {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.search-card .search-clear-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: color 160ms ease;
+}
+
+.search-card .search-clear-btn:hover {
+  color: var(--accent-yellow);
 }

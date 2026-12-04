@@ -1,123 +1,171 @@
-.users_all .profil{
-    background-color: #F4F5FA;
-    width: 569px;
-    height: 100px;
-    display: flex;
-    padding: 40px;
-    box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.3);
-    border-radius: 10px;
+.users_all {
+    width: min(649px, 100%);
 }
 
+.users_all .profil{
+    background-color: var(--surface-card);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    border-top: 3px solid var(--accent-cyan);
+    width: min(569px, 100%);
+    min-height: 120px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 24px;
+    box-sizing: border-box;
+    box-shadow: var(--shadow-elevated);
+    clip-path: var(--cyber-clip);
+}
 
 .users_all .profil .block_img{
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
 }
 
 .users_all .profil .block_img .image{
-    width: 172px;
-    height: 172px;
-    border-radius: 200px;
-    border: 3px solid black;
-    background-color: white;
-    transform: translateY(-60%);
-    box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.3);
+    width: 104px;
+    height: 104px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid var(--accent-cyan);
+    background-color: var(--surface-muted);
+    box-shadow: var(--glow-cyan);
 }
 
 .users_all .profil .block_img .on{
-    position: relative;
-    bottom: 95px;
-    right: 5px;
     font-size: 13px;
-    font-weight: bold;
+    font-weight: 700;
     display: flex;
     align-items: center;
-    column-gap: 10px;
+    column-gap: 6px;
+}
+
+.users_all .profil .block_img .on p {
+    margin: 0;
 }
 
 .users_all .profil .block_img .on .online{
     background-color: #00FF47;
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
     border-radius: 100px;
-    border: 2px solid black;
+    border: 1px solid black;
+    animation: pulseHalo 2.2s infinite;
 }
 .users_all .profil .block_img .on .offline{
     background-color: #FF1F00;
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
     border-radius: 100px;
-    border: 2px solid black;
-}
-
-.users_all .profil .block_img p{
-    /* position: relative;
-    bottom: 135px;
-    font-size: 20px;
-    font-weight: bold; */
+    border: 1px solid black;
 }
 
 .users_all .profil .block_user{
-    position: relative;
-    left: 30px;
-    top: 20px;
-    width: 100%;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .users_all .profil .block_user .username{
-    transform: translateY(-300%);
-    font-size: 27px;
-    font-weight: bold;
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-primary);
 }
 
 .users_all .profil .block_user .level{
-    font-size: 18px;
-    font-weight: bold;
-    position: relative;
-    bottom: 60px;
-    left: 20px;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent-cyan);
 }
 
-.users_all .profil .block_user .percent{
-    background-color: white;
+.users_all .profil .block_user .percent,
+.users_all .profil .block_user .percent-container{
+    position: relative;
+    overflow: hidden;
+    background-color: var(--surface-muted);
+    border: 1px solid rgba(0, 240, 255, 0.42);
+    color: var(--text-primary);
     display: flex;
     justify-content: center;
     align-items: center;
-    border-radius: 5px;
-    width: 95%;
-    height: 26px;
-    box-shadow: inset 0 7px 6px rgba(0, 0, 0, 0.2);
+    clip-path: var(--cyber-clip-sm);
+    width: 100%;
+    height: 28px;
+    box-shadow: inset 0 4px 6px rgba(0, 0, 0, 0.35);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.users_all .profil .block_user .percent-fill{
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background: linear-gradient(90deg, #ff0055 0%, #00f0ff 100%);
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.6);
+    transition: width 600ms var(--ease-smooth);
+}
+
+.users_all .profil .block_user .percent-text{
     position: relative;
-    bottom: 50px;
-    font-size: 15px;
-    font-weight: bold;
+    z-index: 1;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 
 .users_all .profil .block_user .add{
-    position: relative;
-    bottom: 60px;
-    left: 280px;
-    padding: 5px 20px 5px 20px;
+    align-self: flex-start;
+    padding: 8px 22px;
     border: none;
-    border-radius: 8px;
-    box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.3);
-    background-color: #DDD6E7;
-    font-weight: bold;
+    clip-path: var(--cyber-clip-sm);
+    box-shadow: var(--glow-yellow);
+    background: linear-gradient(90deg, #fcee0a 0%, #00f0ff 100%);
+    color: #05060b;
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     font-size: 12px;
+    transition: transform 180ms var(--ease-smooth), filter 180ms ease;
 }
 
-
 .users_all .profil .block_user .pending{
-    position: relative;
-    bottom: 60px;
-    left: 250px;
-    font-size: 20px;
-    filter: drop-shadow(0 8px 16px rgba(15, 15, 15, 0.5));
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--accent-cyan);
 }
 
 .users_all .profil .block_user .add:hover{
     cursor: pointer;
-    transform: scale(1.1);
-    transition: transform 0.3s ease;
+    background-color: var(--surface-tint-hover);
+    transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+    .users_all .profil {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 20px 16px;
+        gap: 12px;
+    }
+
+    .users_all .profil .block_user {
+        align-items: center;
+        width: 100%;
+    }
+
+    .users_all .profil .block_user .add {
+        align-self: center;
+    }
 }

@@ -5,11 +5,11 @@ import "../style/User.css";
 
 function User({ friendprofile }) {
     const { user, sendJsonMessage } = useData();
-    const [showrequest, setShowrequest] = useState(true);
     const [friendreqstate, setFriendReqState] = useState('Default');
 
     const handlefriendrequest = () => {
-        setShowrequest(false);
+        if (!user?.username || !friendprofile?.username) return;
+        setFriendReqState('Pending');
         sendJsonMessage({
             message: "send a friend request",
             sender: user.username,
@@ -19,59 +19,68 @@ function User({ friendprofile }) {
     };
 
     useEffect(() => {
-        if (friendprofile.username) {
-            api.get(`https://${window.location.hostname}/api/friendreq_state/${friendprofile?.username}/`)
-                .then((res) => {
-                    setFriendReqState(res.data.FriendReqState);
-                })
-                .catch((err) => {
-                    console.error(err);
-                });
-        }
-    }, [friendprofile]);
+        if (!friendprofile?.username) return;
+        let cancelled = false;
+        api.get(`https://${window.location.hostname}/api/friendreq_state/${encodeURIComponent(friendprofile.username)}/`)
+            .then((res) => {
+                if (!cancelled) setFriendReqState(res.data?.FriendReqState || 'Default');
+            })
+            .catch((err) => {
+                console.error(err);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [friendprofile?.username]);
 
-    const online_users = JSON.parse(localStorage.getItem("online_users"));
-    online_users?.map((online_user) => {
-        if(friendprofile.username === online_user)
-            friendprofile.is_online = true;
-      });
+    let onlineUsers = [];
+    try {
+        onlineUsers = JSON.parse(localStorage.getItem("online_users") || "[]") || [];
+    } catch {
+        onlineUsers = [];
+    }
+    const isOnline = Boolean(friendprofile?.is_online || onlineUsers.includes(friendprofile?.username));
+    const percentValue = Math.min(100, Math.max(0, Number(friendprofile?.percent) || 0));
+    const rawImg = friendprofile?.profile_image;
+    const avatarSrc = rawImg
+        ? (rawImg.startsWith("http") ? rawImg : `${rawImg.startsWith("/") ? "" : "/media/"}${rawImg}`)
+        : "/media/profile_images/default_profile_image.jpg";
 
     return (
         <div className="users_all">
-        <div className="profil">
-            <div className="block_img">
-                <img src={friendprofile.profile_image} alt="Profile" className="image" />
-                <div className="on">
-                    <div className={friendprofile.is_online ? 'online' : 'offline'}></div>
-                    <p>{friendprofile.is_online ? "Online" : "Offline"}</p>
+            <div className="profil">
+                <div className="block_img">
+                    <img src={avatarSrc} alt={friendprofile?.username || "Profile"} className="image" />
+                    <div className="on">
+                        <div className={isOnline ? 'online' : 'offline'}></div>
+                        <p>{isOnline ? "Online" : "Offline"}</p>
+                    </div>
                 </div>
-            </div>
-            <div className="block_user">
-                <h1 className="username">{friendprofile.username}</h1>
-                {/* Conditional rendering based on friend state and username comparison */}
-                {friendprofile.username === user.username ? (
-                    <h4 className="mine">Mine</h4>
-                ) : (
-                    <>
-                        {showrequest && friendreqstate === 'Default' && (
-                            <button className="add" onClick={handlefriendrequest}>Request</button>
-                        )}
-                        {showrequest && friendreqstate === 'Pending' && (
-                            <h4 className="pending">Pending...</h4>
-                        )}
-                        {showrequest && friendreqstate === 'Accepted' && (
-                            <h4 className="pending">Friends</h4>
-                        )}
-                    </>
-                )}
-                <p className="level">Level {friendprofile.level}</p>
-                <div className="percent-container">
-                    <div className="percent-fill" style={{ width: `${friendprofile.percent}%` }}></div>
-                    <p className="percent-text">{friendprofile.percent}%</p>
+                <div className="block_user">
+                    <h1 className="username">{friendprofile?.username}</h1>
+                    {friendprofile?.username === user?.username ? (
+                        <h4 className="mine">Mine</h4>
+                    ) : (
+                        <>
+                            {friendreqstate === 'Default' && (
+                                <button className="add" onClick={handlefriendrequest}>Request</button>
+                            )}
+                            {friendreqstate === 'Pending' && (
+                                <h4 className="pending">Pending...</h4>
+                            )}
+                            {friendreqstate === 'Accepted' && (
+                                <h4 className="pending">Friends</h4>
+                            )}
+                        </>
+                    )}
+                    <p className="level">Level {friendprofile?.level ?? 0}</p>
+                    <div className="percent-container">
+                        <div className="percent-fill" style={{ width: `${percentValue}%` }}></div>
+                        <p className="percent-text">{percentValue}%</p>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
-);
+    );
 }
 export default User;

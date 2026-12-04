@@ -1,43 +1,59 @@
 @import url('https://fonts.googleapis.com/css2?family=Katibeh&display=swap');
 
 .leaderboard_all{
-    width: calc(100vw - 277px);
-    height: 100%;
-    background-image: url('../assets/profilback.jpg');
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+    width: 100%;
+    min-height: 100vh;
+    padding: 24px 16px;
+    box-sizing: border-box;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
 }
 
 .leaderboard_all .leaderboard{
-    height: 90vh;
+    min-height: 90vh;
     width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
     align-items: center;
-    position: relative;
-    top: 80px;
+    gap: 28px;
+    padding-top: 32px;
+}
+
+.leaderboard_all .leaderboard .rank1 {
+    animation: fadeSlideUp 260ms var(--ease-smooth);
 }
 
 .leaderboard_all .leaderboard .rank2-3{
     width: 100%;
     display: flex;
     justify-content: center;
-    column-gap: 1%;
-    position: relative;
-    top: 15px;
+    flex-wrap: wrap;
+    gap: 16px;
+    animation: fadeSlideUp 320ms var(--ease-smooth);
 }
 
-
 .leaderboard_all .leaderboard .other-ranks-container{
-    position: relative;
-    top: 80px;
+    width: min(1019px, 100%);
     max-height: 550px;
     overflow-y: auto;
     scrollbar-width: thin; 
-    scrollbar-color: #000000 #F4F5FA;
+    scrollbar-color: var(--accent-primary) var(--surface-white);
     display: flex;
     flex-direction: column;
-    row-gap: 2px;
+    row-gap: 6px;
+    animation: fadeSlideUp 420ms var(--ease-smooth);
 }
 
+@media (max-width: 768px) {
+    .leaderboard_all .leaderboard {
+        padding-top: 16px;
+        gap: 20px;
+    }
+
+    .leaderboard_all .leaderboard .rank2-3 {
+        flex-direction: column;
+        align-items: center;
+    }
+}

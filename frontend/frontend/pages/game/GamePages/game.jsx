@@ -3,8 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import Tour from './tournament/TournamentSetup';
 import React, { useState } from 'react';
 import '../GameCss/game.css';
-import '/src/App.css';
+import '../../../App.css';
 import { useData } from '../../../DatasContext';
+import soloIcon from '../../../assets/Solo.svg';
+import blackSoloIcon from '../../../assets/BlackSolo.svg';
+import friendsIcon from '../../../assets/Friends.svg';
+import blackFriendsIcon from '../../../assets/BlackFriends.svg';
+import randomIcon from '../../../assets/Random.svg';
+import blackRandomIcon from '../../../assets/BlackRandom.svg';
+import blackBoardIcon from '../../../assets/BlackBoard.svg';
+import whiteBoardIcon from '../../../assets/WhiteBoard.svg';
+import purpleBoardIcon from '../../../assets/PurpleBoard.svg';
 
 function Game() {
 	const [mode, setMode] = useState('solo');
@@ -28,21 +37,10 @@ function Game() {
 	};
 	
 
-	const getImageSrc1 = () => {
-		return mode === 'solo' ? "/src/assets/Solo.svg" : "/src/assets/BlackSolo.svg";
-	};
-
-	const getImageSrc2 = () => {
-		return mode === 'friends' ? "/src/assets/Friends.svg" : "/src/assets/BlackFriends.svg";
-	};
-
-	const getImageSrc4 = () => {
-		return mode === 'local' ? "/src/assets/Random.svg" : "/src/assets/BlackRandom.svg";
-	};
-
-	const getImageSrc3 = () => {
-		return mode === 'random' ? "/src/assets/Random.svg" : "/src/assets/BlackRandom.svg";
-	};
+	const getImageSrc1 = () => (mode === 'solo' ? soloIcon : blackSoloIcon);
+	const getImageSrc2 = () => (mode === 'friends' ? friendsIcon : blackFriendsIcon);
+	const getImageSrc4 = () => (mode === 'local' ? randomIcon : blackRandomIcon);
+	const getImageSrc3 = () => (mode === 'random' ? randomIcon : blackRandomIcon);
 
 	const handleStartGame = () => {
         switch(mode) {
@@ -53,7 +51,7 @@ function Game() {
                 navigate('/localeGame', {state: {color: color, round: round}});
                 break;
             case 'friends':
-                navigate('/soloGame'), {state: {color: color, round: round}};
+                navigate('/soloGame', {state: {color: color, round: round}});
                 break;
             case 'random':
                 navigate('/randomlyGame', {state: {color: color, round: round}});
@@ -61,7 +59,6 @@ function Game() {
             case 'tournaments':
                 navigate('/tournamentSetup', {state: {color: color, round: round}});
                 break;
-
         }
     };
 
@@ -87,13 +84,13 @@ function Game() {
 			</div>
 			<div className="color-select">
 				<button className={color === 'black' ? 'active match' : 'match'} onClick={() => setColor('black')}>
-					<img src="/src/assets/BlackBoard.svg" alt="icon"/>
+					<img src={blackBoardIcon} alt="Black board"/>
 				</button>
 				<button className={color === 'white' ? 'active match' : 'match'} onClick={() => setColor('white')}>
-					<img src="/src/assets/WhiteBoard.svg" alt="icon"/>
+					<img src={whiteBoardIcon} alt="White board"/>
 				</button>
 				<button className={color === '#300863' ? 'active match' : 'match'} onClick={() => setColor('#300863')}>
-				<img src="/src/assets/PurpleBoard.svg" alt="icon"/>
+					<img src={purpleBoardIcon} alt="Purple board"/>
 				</button>
 			</div>
 			<div className="round-select horizontal">

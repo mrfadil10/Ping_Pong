@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import "./App.css";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Profil from "./pages/Profil";
@@ -9,7 +10,7 @@ import UserProfil from "./pages/UserProfil";
 import Settings from "./pages/Settings";
 import LBoard from "./pages/LeaderBoard";
 import RestoreAccount from "./pages/RestoreAccount";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
+import DataRights from "./pages/DataRights";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ChatComp from './pages/idryab/chat/chat';
 import Navcon from "./components/Navcon";
@@ -36,8 +37,6 @@ import { DatasProvider } from './DatasContext'
 
 
 function App() {
-  const isSpecialRoute = ["/Profil", "/Settings", "/LeaderBoard"].includes(location.pathname);
-  
   return (
     <div className="app_special">
       <DatasProvider>
@@ -45,7 +44,7 @@ function App() {
         <BrowserRouter>
         <div>
 
-        <ProtectedRoute>
+        <ProtectedRoute redirect={false}>
 
           <Navcon/>
           <div className="nofis">
@@ -64,7 +63,8 @@ function App() {
             <Route path="/Settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/LeaderBoard" element={<ProtectedRoute><LBoard /></ProtectedRoute>} />
             <Route path="/RestoreAccount" element={<ProtectedRoute><RestoreAccount /></ProtectedRoute>} />
-            <Route path="/PrivacyPolicy" element={<ProtectedRoute><PrivacyPolicy /></ProtectedRoute>} />
+            <Route path="/PrivacyPolicy" element={<ProtectedRoute><DataRights /></ProtectedRoute>} />
+            <Route path="/DataRights" element={<ProtectedRoute><DataRights /></ProtectedRoute>} />
             <Route path="/Chat" element={<ProtectedRoute><ChatComp /></ProtectedRoute>} />
             <Route path="*" element={<ProtectedRoute><NotFound /></ProtectedRoute>} />
             {/* Game */}

@@ -1,87 +1,108 @@
-import React, { useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import Logo from "../assets/logo.svg";
-import "../style/Navbar.css";
+import React, { useState, useEffect, useRef } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import Logo from '../assets/logo.svg';
+import profileIcon from '../assets/profile-logo.svg';
+import dashboardIcon from '../assets/Dashboard.svg';
+import gameIcon from '../assets/game_logo.svg';
+import chatIcon from '../assets/Chat.svg';
+import leaderboardIcon from '../assets/Leaderboard.svg';
+import settingsIcon from '../assets/Settings.svg';
+import logoutIcon from '../assets/logout.svg';
+import '../style/Navbar.css';
 import Logout from '../pages/Logout';
 
+const navLinks = [
+    { to: '/Profil', label: 'Profil', icon: profileIcon },
+    { to: '/Dashboard', label: 'Dashboard', icon: dashboardIcon },
+    { to: '/game', label: 'Game', icon: gameIcon },
+    { to: '/Chat', label: 'Chat', icon: chatIcon },
+    { to: '/LeaderBoard', label: 'Leaderboard', icon: leaderboardIcon },
+    { to: '/Settings', label: 'Settings', icon: settingsIcon },
+];
+
 function Navbars() {
-    const location = useLocation(); // Récupère l'URL actuelle
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const location = useLocation();
+    const navRef = useRef(null);
 
     useEffect(() => {
-        const items = document.querySelectorAll('.navbars .vcontent div');
+        setMobileOpen(false);
+    }, [location.pathname]);
 
-        items.forEach(item => {
-            item.classList.remove('active'); // Retire 'active' à chaque rendu
-            // Ajoute 'active' si le chemin correspond
-            if (item.dataset.path === location.pathname) {
-                item.classList.add('active');
+    useEffect(() => {
+        if (!mobileOpen) return;
+        const handleOutside = (e) => {
+            if (navRef.current && !navRef.current.contains(e.target)) {
+                setMobileOpen(false);
             }
-        });
-
-        // Nettoyage pour éviter les fuites de mémoire
-        return () => {
-            items.forEach(item => {
-                item.removeEventListener('click', function() {});
-            });
         };
-    }, [location]); // Dépendance à location pour mettre à jour lorsque l'URL change
+        const handleEscape = (e) => {
+            if (e.key === 'Escape') setMobileOpen(false);
+        };
+        document.addEventListener('mousedown', handleOutside);
+        document.addEventListener('keydown', handleEscape);
+        return () => {
+            document.removeEventListener('mousedown', handleOutside);
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, [mobileOpen]);
+
+    const currentRoute = navLinks.find((item) => location.pathname.startsWith(item.to));
 
     return (
-        <div className="navbars">
-            <div className='top'>
-                <div className='image'>
-                    <img className="logo" src={Logo} alt="Ping Pong Logo" />
+        <nav className={`navbars${mobileOpen ? ' mobile-open' : ''}`} ref={navRef} aria-label="Primary Navigation">
+            <div className="nav-mobile-bar">
+                <div className="nav-mobile-brand">
+                    <img className="mobile-logo" src={Logo} alt="Ping Pong Logo" />
+                    <span className="nav-mobile-title">{currentRoute ? currentRoute.label : 'CyberPong'}</span>
+                </div>
+                <button
+                    type="button"
+                    className={`nav-toggle-btn${mobileOpen ? ' is-open' : ''}`}
+                    onClick={() => setMobileOpen((prev) => !prev)}
+                    aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                    aria-expanded={mobileOpen}
+                >
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+
+            <div className="nav-drawer">
+                <div className="top">
+                    <div className="image">
+                        <img className="logo" src={Logo} alt="Ping Pong Logo" />
+                        <div className="ligne"></div>
+                    </div>
+
+                    <div className="vcontent">
+                        {navLinks.map(({ to, label, icon }) => (
+                            <NavLink
+                                key={to}
+                                to={to}
+                                style={{ textDecoration: 'none' }}
+                                onClick={() => setMobileOpen(false)}
+                            >
+                                {({ isActive }) => (
+                                    <div className={isActive ? 'active' : ''}>
+                                        <img src={icon} alt={`${label} icon`} />
+                                        <h1>{label}</h1>
+                                    </div>
+                                )}
+                            </NavLink>
+                        ))}
+                    </div>
+                </div>
+
+                <div className="nlogout">
                     <div className="ligne"></div>
-                </div>
-
-                <div className='vcontent'>
-                    <Link to="/Profil" style={{ textDecoration: 'none' }}>
-                        <div data-path="/Profil">
-                            <img src="/src/assets/profile-logo.svg" alt="logo" />
-                            <h1>Profil</h1>
-                        </div>
-                    </Link>
-                    <Link to="/Dashboard" style={{ textDecoration: 'none' }}>
-                        <div data-path="/Dashboard">
-                            <img src="/src/assets/Dashboard.svg" alt="logo" />
-                            <h1>Dashboard</h1>
-                        </div>
-                    </Link>
-                    <Link to="/game" style={{ textDecoration: 'none' }}>
-                        <div data-path="/game">
-                            <img src="/src/assets/game_logo.svg" alt="logo" />
-                            <h1>Game</h1>
-                        </div>
-                    </Link>
-                    <Link to="/Chat" style={{ textDecoration: 'none' }}>
-                        <div data-path="/Chat">
-                            <img src="/src/assets/Chat.svg" alt="logo" />
-                            <h1>Chat</h1>
-                        </div>
-                    </Link>
-                    <Link to="/LeaderBoard" style={{ textDecoration: 'none' }}>
-                        <div data-path="/LeaderBoard">
-                            <img src="/src/assets/Leaderboard.svg" alt="logo" />
-                            <h1>Leaderboard</h1>
-                        </div>
-                    </Link>
-                    <Link to="/Settings" style={{ textDecoration: 'none' }}>
-                        <div data-path="/Settings">
-                            <img src="/src/assets/Settings.svg" alt="logo" />
-                            <h1>Settings</h1>
-                        </div>
-                    </Link>
+                    <div className="log">
+                        <Logout icon={logoutIcon} />
+                    </div>
                 </div>
             </div>
-
-            <div className='nlogout'>
-                <div className="ligne"></div>
-                <div className='log'>
-                    <Logout/>
-                    <img src="/src/assets/logout.svg" alt="logo" />
-                </div>
-            </div>
-        </div>
+        </nav>
     );
 }
 

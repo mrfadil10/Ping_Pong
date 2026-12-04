@@ -12,9 +12,7 @@ import bronze from "./../../../../assets/bronze.png"
 import "./style/MyAchievement.css"
 
 
-function Achievement({profile}) {
-    const achievements = profile.achievements + 1;
-    
+function Achievement({ profile }) {
     const achievementImages = [
         participation,
         win,
@@ -26,6 +24,12 @@ function Achievement({profile}) {
         first,
         winner,
     ];
+
+    const rawCount = Number(profile?.achievements);
+    const achievements = Math.min(
+        achievementImages.length,
+        Math.max(1, (Number.isFinite(rawCount) ? rawCount : 0) + 1)
+    );
 
     return (
         <div className="Myachievement">

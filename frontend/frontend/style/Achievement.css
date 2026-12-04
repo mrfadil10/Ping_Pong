@@ -1,40 +1,48 @@
 .achievement{
-    background-color: #F4F5FA;
-    width: 412px;
-    height: 399px;
+    background-color: var(--surface-card);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    border-top: 3px solid var(--accent-deep);
+    width: 100%;
+    height: 370px;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: center;
-    box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.3);
-    border-radius: 10px;
+    gap: 16px;
+    box-shadow: var(--shadow-elevated);
+    clip-path: var(--cyber-clip);
     padding: 20px;
 }
 
 .achievement .titles{
-    font-size: 24px;
-    filter: drop-shadow(0 8px 16px rgba(102, 102, 102, 0.5));
-    position: relative;
-    top: 20px;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-yellow);
+    text-shadow: 0 0 10px rgba(252, 238, 10, 0.35);
 }
 
 .achievement .tropher img{
-    border-bottom: 1px solid black;
-    padding: 20px 20px 20px 20px
+    border-bottom: 1px solid rgba(0, 240, 255, 0.22);
+    padding: 10px;
+    object-fit: contain;
 }
 
 .achievement .tropher::-webkit-scrollbar {
     width: 8px;
 }
 .achievement .tropher{
-    filter: drop-shadow(0 8px 16px rgba(163, 163, 163, 0.5));
-    width: 95%;
+    filter: drop-shadow(0 6px 14px rgba(0, 240, 255, 0.28));
+    width: 100%;
     display: flex;
     justify-content: space-evenly;
-    position: relative;
-    top: 50px;
+    align-content: flex-start;
     flex-wrap: wrap;
-    height: 280px;
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin; 
-    scrollbar-color: #000000 #F4F5FA;
+    scrollbar-color: var(--accent-cyan) var(--surface-card);
 }

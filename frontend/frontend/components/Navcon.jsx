@@ -13,6 +13,7 @@ function Navcon() {
     "/game",
     "/Chat",
     "/PrivacyPolicy",
+    "/DataRights",
     "/Dashboard",
     "/RestoreAccount"
   ].some(path => location.pathname.startsWith(path));

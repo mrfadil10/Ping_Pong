@@ -11,7 +11,7 @@ const WinComp = ({obj, text}) => {
         <div className="win-screen">
           <div className="win-screen__container">
             <div className="win-screen__circle">
-              <img src="/media/profile_images/avatar2_tICSu6O.png" alt="osarsar" className="win-screen__image" />
+              <img src="/media/profile_images/avatar2_tICSu6O.png" alt="mfadil" className="win-screen__image" />
               <h1 className="win-screen_name">Winner</h1>
             </div>
             <h1 className="win-screen__text">{text}</h1>
@@ -25,7 +25,7 @@ const WinComp = ({obj, text}) => {
       <div className="win-screen">
         <div className="win-screen__container">
           <div className="win-screen__circle">
-            <img src={`https://${window.location.hostname}${obj.profile_image}`} alt="osarsar" className="win-screen__image" />
+            <img src={`https://${window.location.hostname}${obj.profile_image}`} alt="mfadil" className="win-screen__image" />
             <h1 className="win-screen_name">{obj.username}</h1>
           </div>
           <h1 className="win-screen__text">{text}</h1>

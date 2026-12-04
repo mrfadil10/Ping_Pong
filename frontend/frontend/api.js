@@ -1,7 +1,6 @@
 import axios from "axios";
 import { ACCESS_TOKEN, REFRESH_TOKEN } from "./constants";
 import { toast } from "react-toastify";
-import { useNavigate } from "react-router-dom";
 
 const api = axios.create({
     baseURL: `https://${window.location.hostname}/api`

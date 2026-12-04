@@ -1,19 +1,39 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
 import "../style/Search.css";
-import notif from "../assets/notif.png"
-
-
+import notif from "../assets/notif.png";
 import LoadFriendreq from "../pages/idryab/loadfriendreq/laodfriendreq";
+
 function Search() {
     const [searchUsername, setSearchUsername] = useState("");
+    const [open, setOpen] = useState(false);
+    const searchRef = useRef(null);
     const navigate = useNavigate();
 
+    useEffect(() => {
+        if (!open) return;
+        const handleOutsideClick = (event) => {
+            if (searchRef.current && !searchRef.current.contains(event.target)) {
+                setOpen(false);
+            }
+        };
+        const handleEscape = (event) => {
+            if (event.key === "Escape") {
+                setOpen(false);
+            }
+        };
+        document.addEventListener("mousedown", handleOutsideClick);
+        document.addEventListener("keydown", handleEscape);
+        return () => {
+            document.removeEventListener("mousedown", handleOutsideClick);
+            document.removeEventListener("keydown", handleEscape);
+        };
+    }, [open]);
+
     const handleSearch = () => {
-        if (searchUsername.trim() !== "") {
-            navigate(`/friend_profile/${searchUsername}`);
+        const target = searchUsername.trim();
+        if (target !== "") {
+            navigate(`/friend_profile/${encodeURIComponent(target)}`);
             setSearchUsername("");
         }
     };
@@ -25,19 +45,24 @@ function Search() {
     };
 
     return (
-        <div className="search">
-            {open === true && <LoadFriendreq/>}
+        <div className="search" ref={searchRef}>
+            {open && <LoadFriendreq onClose={() => setOpen(false)} />}
             <input
                 type="text"
                 value={searchUsername}
                 onChange={(e) => setSearchUsername(e.target.value)}
-                placeholder="Search"
+                placeholder="Search player..."
                 onKeyDown={handleKeyDown}
             />
-            <div className="notif_full">
-                <img src={notif} alt="flag" style={{ width: "40px", height: "40px" }} className="notif"/>
-            </div>
-            <ToastContainer />
+            <button
+                type="button"
+                className={`notif_full${open ? " active" : ""}`}
+                onClick={() => setOpen((prev) => !prev)}
+                aria-label="Toggle friend requests"
+                aria-expanded={open}
+            >
+                <img src={notif} alt="Notifications" className="notif" />
+            </button>
         </div>
     );
 }

@@ -17,6 +17,7 @@ import Values from './values';
 import ProgressChart from './ProgressChart';
 import MyAchievement from './MyAchievement';
 import Level from "./Level";
+import PageSkeleton from "../../../../components/PageSkeleton";
 
 
 function Dashboard() {
@@ -44,13 +45,13 @@ function Dashboard() {
             .get(`https://${window.location.hostname}/api/user/profile/`)
             .then((res) => {
                 setProfile(res.data);
-                setWins(res.data.wins);
+                setWins(res.data?.wins || 0);
             })
-            .catch((err) => toast.error(err));
+            .catch((err) => toast.error(err?.response?.data?.detail || err?.message || "Failed to load dashboard"));
     };
 
     if (!profile) {
-        return <div></div>;
+        return <PageSkeleton />;
     }
 
     return (
@@ -70,7 +71,7 @@ function Dashboard() {
                     
                         <div className="nbra">
                             <div className="dtitle">Number of achievements</div>
-                            <div className="nbr">{profile.achievements + 1}</div>
+                            <div className="nbr">{(Number(profile.achievements) || 0) + 1}</div>
                         </div>
                     
                     </div>

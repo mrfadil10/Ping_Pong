@@ -98,8 +98,8 @@ function Register() {
         if (error.response.data.username) {
           toast.error("Username already exists");
           setUsernameError(true);
-        } else if (!error.response.data.email) {
-          toast.error("Email already exists");
+        } else if (error.response.data.email) {
+          toast.error("Email already exists or is invalid");
           setEmailError(true);
         }
       } else {

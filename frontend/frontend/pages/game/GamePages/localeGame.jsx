@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import WinComp from '../components/WinComp'
 import { useNavigate } from 'react-router-dom';
+import vsIcon from '../../../assets/VS.svg';
 
 
 const SoloPage = () => {
@@ -21,6 +22,7 @@ const SoloPage = () => {
     const velocity_X = 5;
     const velocity_Y = 5;
     const canvasRef = useRef(null);
+    const ballTrailRef = useRef([]);
     const user1Ref = useRef({
         x: 0,
         y: 0,
@@ -28,7 +30,7 @@ const SoloPage = () => {
         height: 100,
         score: 0,
         color: "#bc79dc",
-        name: "Osarsar",
+        name: "mfadil",
         status: "u1",
     });
     const user2Ref = useRef({
@@ -163,7 +165,26 @@ const SoloPage = () => {
             drawText(user1Ref.current.score, canvas.width / 4, canvas.height / 8, '#bc79dc', 48);
             drawText(user2Ref.current.score, canvas.width * (3 / 4), canvas.height / 8, '#bc79dc', 48);
             drawShadow();
-            drawArc(ballRef.current.x, ballRef.current.y, ballRef.current.radius, ballRef.current.color);
+            const bx = ballRef.current.x;
+            const by = ballRef.current.y;
+            if (bx === canvas.width / 2 && by === canvas.height / 2) {
+                ballTrailRef.current = [];
+            } else {
+                ballTrailRef.current.push({ x: bx, y: by });
+                if (ballTrailRef.current.length > 7) {
+                    ballTrailRef.current.shift();
+                }
+            }
+            const trail = ballTrailRef.current;
+            for (let idx = 0; idx < trail.length; idx++) {
+                const pt = trail[idx];
+                const ratio = (idx + 1) / (trail.length + 1);
+                ctx.save();
+                ctx.globalAlpha = ratio * 0.35;
+                drawArc(pt.x, pt.y, ballRef.current.radius * (0.45 + ratio * 0.45), ballRef.current.color);
+                ctx.restore();
+            }
+            drawArc(bx, by, ballRef.current.radius, ballRef.current.color);
             drawRoundedRect(user1Ref.current.x, user1Ref.current.y, user1Ref.current.width, user1Ref.current.height, user1Ref.current.color, 5, "left", "#cca6d3");
             drawRoundedRect(user2Ref.current.x, user2Ref.current.y, user2Ref.current.width, user2Ref.current.height, user2Ref.current.color, 5, "right", "#cca6d3");
         };
@@ -350,9 +371,11 @@ const SoloPage = () => {
 
     return (
         <>
-            <div className='winlose'>
-                {gameOver && <WinComp obj={null} text={winner}/>}
-            </div>
+            {gameOver && (
+                <div className='winlose'>
+                    <WinComp obj={null} text={winner}/>
+                </div>
+            )}
             <div className="pong-game-container">
                 <div className="users-info">
                     <div className="user-info">
@@ -362,7 +385,7 @@ const SoloPage = () => {
                         </div>
                     </div>
                     <p id='vs'>
-                        <img src="src/assets/VS.svg" alt="vs" style={{ width: "100px", height: "100px" }}/>
+                        <img src={vsIcon} alt="vs" style={{ width: "100px", height: "100px" }}/>
                     </p>
                     <div className="user-info">
                         <div className="user-details">
@@ -373,6 +396,58 @@ const SoloPage = () => {
                 </div>
                 <div className="game-container">
                     <canvas ref={canvasRef} width="800" height="500" id="pong"></canvas>
+                    <div className="touch-controls">
+                        <div className="touch-group">
+                            <span className="touch-label">P1</span>
+                            <button
+                                type="button"
+                                className="touch-btn"
+                                aria-label="Player 1 up"
+                                onPointerDown={() => { keysRef.current['w'] = true; }}
+                                onPointerUp={() => { keysRef.current['w'] = false; }}
+                                onPointerLeave={() => { keysRef.current['w'] = false; }}
+                                onPointerCancel={() => { keysRef.current['w'] = false; }}
+                            >
+                                ▲
+                            </button>
+                            <button
+                                type="button"
+                                className="touch-btn"
+                                aria-label="Player 1 down"
+                                onPointerDown={() => { keysRef.current['s'] = true; }}
+                                onPointerUp={() => { keysRef.current['s'] = false; }}
+                                onPointerLeave={() => { keysRef.current['s'] = false; }}
+                                onPointerCancel={() => { keysRef.current['s'] = false; }}
+                            >
+                                ▼
+                            </button>
+                        </div>
+                        <div className="touch-group">
+                            <span className="touch-label">P2</span>
+                            <button
+                                type="button"
+                                className="touch-btn"
+                                aria-label="Player 2 up"
+                                onPointerDown={() => { keysRef.current['ArrowUp'] = true; }}
+                                onPointerUp={() => { keysRef.current['ArrowUp'] = false; }}
+                                onPointerLeave={() => { keysRef.current['ArrowUp'] = false; }}
+                                onPointerCancel={() => { keysRef.current['ArrowUp'] = false; }}
+                            >
+                                ▲
+                            </button>
+                            <button
+                                type="button"
+                                className="touch-btn"
+                                aria-label="Player 2 down"
+                                onPointerDown={() => { keysRef.current['ArrowDown'] = true; }}
+                                onPointerUp={() => { keysRef.current['ArrowDown'] = false; }}
+                                onPointerLeave={() => { keysRef.current['ArrowDown'] = false; }}
+                                onPointerCancel={() => { keysRef.current['ArrowDown'] = false; }}
+                            >
+                                ▼
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </>

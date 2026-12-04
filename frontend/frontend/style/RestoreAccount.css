@@ -1,17 +1,24 @@
 .Restore_all{
-    height: 100vh;
-    background-image: url('../assets/profilback.jpg');
-    width: calc(100vw - 277px);
+    min-height: 100vh;
+    background: var(--bg-canvas);
+    width: 100%;
+    padding: 24px;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-
+    color: var(--text-primary);
 }
 .Restore{
     display: flex;
     flex-direction: column;
     row-gap: 20px;
+    background: var(--surface-card);
+    border: var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 40px 32px;
+    box-shadow: var(--shadow-elevated);
 }
 
 .Restore .rdash{
@@ -22,32 +29,36 @@
 .Restore .message{
     display: flex;
     flex-direction: column;
-    row-gap: 30px;
+    row-gap: 24px;
     align-items: center;
 }
 
-
 .Restore .title{
-    font-size: 50px;
+    font-size: clamp(28px, 5vw, 48px);
+    text-align: center;
+    color: var(--text-primary);
 }
 
-
 .Restore .text{
-    font-size: 20px;
+    font-size: clamp(16px, 2.5vw, 20px);
+    text-align: center;
+    color: var(--text-secondary);
 }
 
 .Restore button{
-    font-size: 25px;
-    background-color: #390A76;
-    padding: 15px 40px 15px 40px;
+    font-size: 18px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #7c3aed 0%, #06b6d4 100%);
+    padding: 14px 36px;
     border: none;
-    box-shadow: 10px 10px 15px rgba(0, 0, 0, 0.3);
-    border-radius: 15px;
-    color: white;
+    box-shadow: var(--glow-violet);
+    border-radius: var(--radius-md);
+    color: #ffffff;
+    transition: transform 180ms var(--ease-smooth), box-shadow 180ms ease;
 }
 
 .Restore button:hover{
     cursor: pointer;
-    transform: scale(1.1);
-    transition: transform 0.3s ease;
+    box-shadow: var(--glow-cyan);
+    transform: translateY(-2px);
 }

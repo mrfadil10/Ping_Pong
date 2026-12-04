@@ -22,8 +22,8 @@ const DonutChart = ({profile}) => {
       {
         label: 'Win/Loss Ratio',
         data: [winRate, lossRate], // 80% win, 20% loss
-        backgroundColor: ['#300863', '#DDD6E7'], // Colors for win and loss
-        hoverBackgroundColor: ['#d1b3ff', '#d1b3ff'], // Hover colors for win and loss
+        backgroundColor: ['#00f0ff', '#ff0055'],
+        hoverBackgroundColor: ['#67e8f9', '#ff4d88'],
         borderWidth: 0, // No border
       },
     ],
@@ -66,13 +66,13 @@ const DonutChart = ({profile}) => {
       <div className="legend-container">
 
         <div className="legend-item">
-          <div className="color-box" style={{ backgroundColor: '#300863' }} />
+          <div className="color-box" style={{ backgroundColor: '#00f0ff' }} />
           <span className="legend-text">Win Rate</span>
           <span className="legend-value">{winRate}%</span>
         </div>
 
         <div className="legend-item ">
-          <div className="color-box" style={{ backgroundColor: '#b19cd9' }} />
+          <div className="color-box" style={{ backgroundColor: '#ff0055' }} />
           <span className="legend-text">Loss Rate</span>
           <span className="legend-value">{lossRate}%</span>
         </div>
