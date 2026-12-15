@@ -3,6 +3,7 @@ import Match from './Match';
 import { useNavigate } from 'react-router-dom';
 import '../../GameCss/show.css';
 import { useData } from '../../../../DatasContext';
+import championBadge from '../../../../assets/badges/champion.svg';
 
 const Tournament = () => {
   const [isAnimating, setIsAnimating] = useState(false);
@@ -52,7 +53,7 @@ const Tournament = () => {
   };
 
   const Trophy = ({ fill }) => (
-    <img src="/src/assets/winner.png" style={{ width: "120px", height: "120px" }} alt="icon"/>
+    <img src={championBadge} style={{ width: "120px", height: "120px" }} alt="Champion"/>
   );
 
   const WinnerDisplay = ({ participant }) => (

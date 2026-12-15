@@ -1,5 +1,5 @@
 import React from 'react';
-import Logo from "../../../assets/pong_logo.png"
+import Logo from "../../../assets/logo.svg"
 import { Link } from 'react-router-dom';
 import "./sidebar.css"
 

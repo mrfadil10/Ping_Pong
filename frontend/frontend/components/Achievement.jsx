@@ -1,44 +1,35 @@
 import React from "react";
 import "../style/Achievement.css";
-import win from "../assets/win.png";
-import first from "../assets/badge1.png";
-import second from "../assets/badge2.png";
-import third from "../assets/badge3.png";
-import winner from "../assets/winner.png";
-import gold from "../assets/gold.png";
-import silver from "../assets/silver.png";
-import bronze from "../assets/bronze.png";
-import participation from "../assets/participation.png";
+import { ACHIEVEMENTS, unlockedCount } from "./achievements";
+
+// Shows every badge: earned ones lit, the rest dimmed with how to unlock them.
+export function BadgeGrid({ profile, compact = false }) {
+    const unlocked = unlockedCount(profile);
+    return (
+        <ul className={`badge-grid${compact ? " is-compact" : ""}`}>
+            {ACHIEVEMENTS.map((a, i) => {
+                const earned = i < unlocked;
+                return (
+                    <li key={a.key} className={`badge${earned ? "" : " is-locked"}`}
+                        title={earned ? `${a.name}: unlocked` : `${a.name}: ${a.hint}`}>
+                        <img src={a.src} alt="" />
+                        <span className="badge-name">{a.name}</span>
+                        <span className="visually-hidden">{earned ? "unlocked" : `locked. ${a.hint}`}</span>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
 
 function Achievement({ profile }) {
-    const achievementImages = [
-        participation,
-        win,
-        bronze,
-        silver,
-        gold,
-        third,
-        second,
-        first,
-        winner,
-    ];
-
-    const rawCount = Number(profile?.achievements);
-    const unlockedCount = Math.min(
-        achievementImages.length,
-        Math.max(1, (Number.isFinite(rawCount) ? rawCount : 0) + 1)
-    );
-
     return (
         <div className="achievement">
-            <div className="titles">Achievement</div>
-            <div className="tropher">
-                {achievementImages.slice(0, unlockedCount).map((image, index) => (
-                    <div key={index}>
-                        <img src={image} alt={`Achievement ${index + 1}`} style={{ width: "120px", height: "120px" }} />
-                    </div>
-                ))}
+            <div className="achievement-head">
+                <div className="titles">Achievements</div>
+                <span className="badge-count">{unlockedCount(profile)} / {ACHIEVEMENTS.length}</span>
             </div>
+            <BadgeGrid profile={profile} />
         </div>
     );
 }

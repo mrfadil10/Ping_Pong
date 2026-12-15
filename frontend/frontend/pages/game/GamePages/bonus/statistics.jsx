@@ -16,6 +16,7 @@ import BarChart from './BarChart';
 import Values from './values';
 import ProgressChart from './ProgressChart';
 import MyAchievement from './MyAchievement';
+import { unlockedCount } from "../../../../components/achievements";
 import Level from "./Level";
 import PageSkeleton from "../../../../components/PageSkeleton";
 
@@ -71,7 +72,7 @@ function Dashboard() {
                     
                         <div className="nbra">
                             <div className="dtitle">Achievements</div>
-                            <div className="nbr">{(Number(profile.achievements) || 0) + 1}</div>
+                            <div className="nbr">{unlockedCount(profile)}</div>
                         </div>
                     
                     </div>

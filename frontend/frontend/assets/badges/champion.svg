@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2e88"/><stop offset="1" stop-color="#fcee0a"/></linearGradient>
+    <radialGradient id="core" cx="50%" cy="40%" r="65%"><stop offset="0" stop-color="#fcee0a" stop-opacity=".28"/><stop offset="1" stop-color="#070a16"/></radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <polygon points="60.0,8.0 105.0,34.0 105.0,86.0 60.0,112.0 15.0,86.0 15.0,34.0" fill="url(#core)" stroke="url(#rim)" stroke-width="4" stroke-linejoin="round" filter="url(#glow)"/>
+  <polygon points="60.0,17.0 97.2,38.5 97.2,81.5 60.0,103.0 22.8,81.5 22.8,38.5" fill="none" stroke="#fcee0a" stroke-opacity=".35" stroke-width="1.5" stroke-linejoin="round"/>
+  <g fill="#fcee0a" stroke="#fcee0a" filter="url(#glow)"><path d="M37 74 V46 L49 58 L60 38 L71 58 L83 46 V74 Z" stroke-linejoin="round" stroke-width="2"/><rect x="37" y="79" width="46" height="7" rx="2" stroke="none"/><circle cx="60" cy="34" r="4" stroke="none"/><circle cx="37" cy="43" r="3.5" stroke="none"/><circle cx="83" cy="43" r="3.5" stroke="none"/></g>
+</svg>
