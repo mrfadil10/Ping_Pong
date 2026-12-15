@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
-from pages.views import CheckBlockedList, GetBlockList, RejectFriend, FriendReqState, UnBlockFriend, BlockFriend, Notificationzzzz, allFriendzzzz, Friendzzzz, CreateUserView, UserProfileView, AddFriendView, ListFriendsView, RemoveFriendView, FriendProfileView, LogoutView, UserSettingsView, SearchUserView, LeaderboardView, AnonymizeDataView, UserInfoView, DeleteUserView, PermanentDeleteAccountView, PermanentDeleteAccountView, RestoreAccountView, UserIsDeletedView, GoogleLoginView, LoadMessagesView, SearchFriends, SendVerificationCodeView, VerifyCodeView, GameResultView, IntraLoginView
+from pages.views import CheckBlockedList, GetBlockList, RejectFriend, FriendReqState, UnBlockFriend, BlockFriend, Notificationzzzz, allFriendzzzz, Friendzzzz, CreateUserView, UserProfileView, AddFriendView, ListFriendsView, RemoveFriendView, FriendProfileView, LogoutView, UserSettingsView, SearchUserView, LeaderboardView, AnonymizeDataView, UserInfoView, DeleteUserView, PermanentDeleteAccountView, PermanentDeleteAccountView, RestoreAccountView, UserIsDeletedView, GoogleLoginView, LoadMessagesView, SearchFriends, PasswordLoginView, VerifyCodeView, GameResultView, IntraLoginView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from django.conf.urls.static import static
 from django.conf import settings
@@ -8,7 +8,7 @@ from django.conf import settings
 urlpatterns = [
     path('admin/', admin.site.urls),
     path("api/user/register/", CreateUserView.as_view(), name="register"),
-    path("api/token/", TokenObtainPairView.as_view(), name="get_token"),
+    path("api/token/", PasswordLoginView.as_view(), name="get_token"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="refresh"),
     path("api/token/refresh", TokenRefreshView.as_view(), name="refresh_no_slash"),
     path("api-auth/", include("rest_framework.urls")),
@@ -31,7 +31,6 @@ urlpatterns = [
     path('api/auth/google/', GoogleLoginView.as_view(), name='google-login'),
     path('api/auth/intra/', IntraLoginView.as_view(), name='intra_login'),  
     path('accounts/', include('allauth.urls')),
-    path('api/send_code/', SendVerificationCodeView.as_view(), name='send_code'),
     path('api/verify_code/', VerifyCodeView.as_view(), name='verify_code'),
     path('api/gameresults/', GameResultView.as_view(), name='gameresult-list'),
     # path('users/', WhoTalkedWith.as_view(), name='users'),

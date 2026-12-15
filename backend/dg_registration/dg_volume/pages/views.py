@@ -14,7 +14,8 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.utils import timezone
 from datetime import timedelta
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, authenticate
+import secrets
 import requests
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.http import JsonResponse
@@ -741,21 +742,31 @@ class IntraLoginView(APIView):
 #     threshold_date = timezone.now() - retention_period
 #     User.objects.filter(is_deleted=True, deleted_at__lt=threshold_date).delete()
 
-class SendVerificationCodeView(APIView):
+CODE_TTL = timedelta(minutes=5)
+CODE_MAX_ATTEMPTS = 5
+
+
+class PasswordLoginView(APIView):
+    """Step 1 of login: check the password, then email a one-time code.
+
+    No tokens are issued here; they come from VerifyCodeView once the code
+    is confirmed, so knowing the password alone is not enough to sign in.
+    """
     permission_classes = [AllowAny]
 
     def post(self, request):
         username = request.data.get('username')
-        try:
-            user = User.objects.get(username=username)
-        except User.DoesNotExist:
-            return Response({"error": "User not found"}, status=404)
+        password = request.data.get('password')
+        user = authenticate(request, username=username, password=password)
+        if user is None:
+            return Response({"detail": "No active account found with the given credentials"},
+                            status=status.HTTP_401_UNAUTHORIZED)
 
-        # Generate and save the verification code
+        # Only the newest code is valid: retire any earlier ones.
+        VerificationCode.objects.filter(user=user, used=False).update(used=True)
         code = VerificationCode.generate_code()
         VerificationCode.objects.create(user=user, code=code)
 
-        # Send the code to the user's email (or console in local test mode)
         send_mail(
             'Your verification code',
             f'Your verification code is: {code}',
@@ -764,7 +775,7 @@ class SendVerificationCodeView(APIView):
             fail_silently=False,
         )
 
-        payload = {"success": "Verification code sent"}
+        payload = {"two_factor_required": True}
         if settings.DEBUG and settings.EMAIL_BACKEND == 'django.core.mail.backends.console.EmailBackend':
             payload["dev_code"] = code
         return Response(payload, status=200)
@@ -772,25 +783,35 @@ class SendVerificationCodeView(APIView):
 #------------------------------------------------------------------------#
 
 class VerifyCodeView(APIView):
+    """Step 2 of login: exchange a valid one-time code for JWT tokens."""
     permission_classes = [AllowAny]
 
     def post(self, request):
         username = request.data.get('username')
-        code = request.data.get('code')
+        code = (request.data.get('code') or '').strip().upper()
+        invalid = Response({"error": "Invalid or expired code"}, status=400)
 
-        try:
-            user = User.objects.get(username=username)
-        except User.DoesNotExist:
-            return Response({"error": "User not found"}, status=404)
+        user = User.objects.filter(username=username, is_active=True).first()
+        if user is None or not code:
+            return invalid
 
-        try:
-            verification_code = VerificationCode.objects.filter(
-                user=user, 
-                code=code,
-                created_at__gte=timezone.now() - timedelta(minutes=1)
-            ).latest('created_at')
-        except VerificationCode.DoesNotExist:
-            return Response({"error": "Invalid or expired code"}, status=400)
+        pending = VerificationCode.objects.filter(
+            user=user,
+            used=False,
+            created_at__gte=timezone.now() - CODE_TTL,
+        ).order_by('-created_at').first()
+        if pending is None:
+            return invalid
 
-        return Response({"success": "Code verified"}, status=200)
+        if not secrets.compare_digest(pending.code, code):
+            pending.attempts += 1
+            if pending.attempts >= CODE_MAX_ATTEMPTS:
+                pending.used = True
+            pending.save(update_fields=['attempts', 'used'])
+            return invalid
+
+        pending.used = True
+        pending.save(update_fields=['used'])
+        refresh = RefreshToken.for_user(user)
+        return Response({"access": str(refresh.access_token), "refresh": str(refresh)}, status=200)
 

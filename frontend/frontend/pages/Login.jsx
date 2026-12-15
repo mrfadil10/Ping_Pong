@@ -56,13 +56,16 @@ function Login() {
     setLoading(true);
     e.preventDefault();
     try {
+      // Password is checked here, but tokens only come back from verify_code.
       const res = await axios.post(`https://${window.location.hostname}/api/token/`, {username, password});
-      sendVerificationCode();
-      localStorage.setItem(ACCESS_TOKEN, res.data.access);
-      localStorage.setItem(REFRESH_TOKEN, res.data.refresh);
-      // navigate("/Profil");
+      setStep(2);
+      if (res.data?.dev_code) {
+        setCode(res.data.dev_code);
+        toast.info(`Dev 2FA code: ${res.data.dev_code}`);
+      }
     } catch (error) {
       toast.error("Username or Password incorrect. Please try again.");
+    } finally {
       setLoading(false);
     }
   };
@@ -94,30 +97,16 @@ function Login() {
     }
   };
 
-    const sendVerificationCode = () => {
-    api.post(`https://${window.location.hostname}/api/send_code/`, { username })
-        .then(response => {
-            setStep(2);
-            setLoading(false);
-            if (response.data?.dev_code) {
-              setCode(response.data.dev_code);
-              toast.info(`Dev 2FA code: ${response.data.dev_code}`);
-            }
-        })
-        .catch(error => {
-          setLoading(false);
-          toast.error("Error sending verification code");
-        });
-    };
-
     const verifyCode = () => {
-      api.post(`https://${window.location.hostname}/api/verify_code/`, { username, code })
+      axios.post(`https://${window.location.hostname}/api/verify_code/`, { username, code })
           .then(response => {
+              localStorage.setItem(ACCESS_TOKEN, response.data.access);
+              localStorage.setItem(REFRESH_TOKEN, response.data.refresh);
               toast.success("Login success!");
-              navigate("/Profil")     
+              navigate("/Profil")
           })
           .catch(error => {
-              toast.error("Invalid verification code");
+              toast.error("Invalid or expired code");
           });
   };
 
