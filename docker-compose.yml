@@ -43,8 +43,6 @@ services:
 
   redis:
     image: redis:latest
-    ports:
-      - "6379:6379"  # Map Redis port to the host
     restart: always
     networks:
       - mynetworks
@@ -55,8 +53,6 @@ services:
     build: backend/dg_registration
     image: dg_registration-image
     container_name: dg_registration-container
-    ports:
-      - "8000:8000"
     volumes:
       - dg_registration-volume:/home/env/backend
       - ./backend/dg_registration/ssl:/home/env/backend/ssl
@@ -82,8 +78,6 @@ services:
       - ES_JAVA_OPTS=-Xms512m -Xmx512m
     volumes:
       - esdata:/usr/share/elasticsearch/data
-    ports:
-      - "9200:9200"
     networks:
       - mynetworks
 
@@ -95,8 +89,6 @@ services:
     volumes:
       - ./logstash/pipeline:/usr/share/logstash/pipeline
       - nginx-logs:/var/log/nginx
-    ports:
-      - "5000:5000"
     depends_on:
       - elasticsearch
     networks:
@@ -106,7 +98,7 @@ services:
     image: docker.elastic.co/kibana/kibana:7.17.9
     container_name: kibana
     ports:
-      - "5601:5601"
+      - "127.0.0.1:5601:5601"
     depends_on:
       - elasticsearch
     networks:
@@ -116,7 +108,7 @@ services:
     image: prom/prometheus:latest
     container_name: prometheus
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./Graf_Pro/prometheus.yml:/etc/prometheus/prometheus.yml
     command:
@@ -128,7 +120,7 @@ services:
     image: grafana/grafana:latest
     container_name: grafana
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER:-admin}
       - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:-admin}
@@ -147,17 +139,15 @@ services:
     build: database
     image: pg_registration-image
     container_name: pg_registration-container
-    ports:
-      - "5432:5432"
     restart: always
     volumes:
       - ./database/volume:/var/lib/postgresql/data
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-Registration_db}
-      POSTGRES_USER: ${POSTGRES_USER:-mfadil}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mfadil}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mfadil} -d ${POSTGRES_DB:-Registration_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:?set POSTGRES_USER in .env} -d ${POSTGRES_DB:-Registration_db}"]
       interval: 5s
       timeout: 5s
       retries: 10

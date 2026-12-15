@@ -378,6 +378,17 @@ class chat(AsyncWebsocketConsumer):
     async def connect(self):
         # This could be based on the user or room name
         # self.room_name = 'default_room'  # You might use a dynamic room name
+        auth_user = self.scope.get("user")
+        if not auth_user or not auth_user.is_authenticated:
+            await self.close(code=4001)
+            return
+        self.username = auth_user.username
+        try:
+            self.sender_profile = await sync_to_async(UserProfile.objects.get)(user=auth_user)
+        except UserProfile.DoesNotExist:
+            await self.close(code=4004)
+            return
+
         self.room_name = self.scope['url_route']['kwargs']['room_name']
         self.room_group_name = f'chat_{self.room_name}'
 
@@ -397,37 +408,39 @@ class chat(AsyncWebsocketConsumer):
         #sync_to_async is used to run synchronous code (like a database query) in an asynchronous context.
         #using list function ensures that the evaluation of the queryset happens inside a thread-safe environment.
         messages = await sync_to_async(list)(
-            ChatMessage.objects.filter(room=self.room_name).select_related('sender').order_by('-timestamp')[:50]
+            ChatMessage.objects.filter(room=self.room_name).select_related('sender__user').order_by('-timestamp')[:50]
         )
         for message in reversed(messages):
             await self.send(text_data=json.dumps({
                 'message': message.content,
-                'username': message.sender.username,
+                'username': message.sender.user.username,
                 'timestamp': message.timestamp.strftime('%Y-%m-%d %H:%M:%S'),
             }))
 
 
     async def disconnect(self, close_code):
         #Leave the group
+        if not hasattr(self, 'room_group_name'):
+            return
         await self.channel_layer.group_discard(
             self.room_group_name,
             self.channel_name
         )
 
     async def receive(self, text_data):
-        data = json.loads(text_data)
-        message = data['message']
-        username = data['sender']
-        receiver = data['receiver']
-
-        #Get sender object from databse
         try:
-            sender = await sync_to_async(UserProfile.objects.get)(username=username)
-        except:
-            self.disconnect(1003)
+            data = json.loads(text_data)
+        except json.JSONDecodeError:
+            return
+        message = data.get('message') if isinstance(data, dict) else None
+        if not isinstance(message, str) or not message.strip():
+            return
+        # The sender is always the authenticated user, never a client-supplied name.
+        username = self.username
+
         #Save message into the database
         save_message = await sync_to_async(ChatMessage.objects.create)(
-            sender=sender,
+            sender=self.sender_profile,
             room=self.room_name,
             content=message
         )

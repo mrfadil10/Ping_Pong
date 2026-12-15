@@ -50,18 +50,18 @@ class MessagePagination(PageNumberPagination):
 
 
 class LoadMessagesView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     pagination_class = MessagePagination
 
     def get(self, request):
-        username1 = request.query_params.get('user1')
+        # One side of the conversation is always the authenticated user, so
+        # nobody can read a conversation they are not part of.
         username2 = request.query_params.get('user2')
 
-        if not username1 or not username2:
-            return Response({'error': 'Both user1 and user2 usernames are required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not username2:
+            return Response({'error': 'user2 username is required.'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            # Fetch users by username
-            user1_profile = UserProfile.objects.get(user__username=username1)
+            user1_profile = UserProfile.objects.get(user=request.user)
             user2_profile = UserProfile.objects.get(user__username=username2)
         except UserProfile.DoesNotExist:
             return Response({'error': 'One or both users not found.'}, status=status.HTTP_404_NOT_FOUND)
