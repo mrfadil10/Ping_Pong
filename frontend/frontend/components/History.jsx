@@ -5,6 +5,7 @@ import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { Navigate, useNavigate } from "react-router-dom"
 import "../style/History.css"
+import Avatar from "./Avatar";
 
 function History({profile, game}) {
 
@@ -21,13 +22,13 @@ function History({profile, game}) {
         <div className="history">
             <div className="content">
                 <div className="user">
-                    <img src={game.imagePlayer1} alt="Profile" className="image"/>
+                    <Avatar src={game.imagePlayer1} name={game.player1} className="image"/>
                     <h1 className="username">{game.player1}</h1>
                 </div>
                 <h1 className="defeat">{wn_def}</h1>
                 <div className="user">
                     <h1 className="username">{game.player2}</h1>
-                    <img src={game.imagePlayer2} alt="Profile" className="image"/>
+                    <Avatar src={game.imagePlayer2} name={game.player2} className="image"/>
                 </div>
                 <div className="score">
                     <h1 className="username">Score</h1>

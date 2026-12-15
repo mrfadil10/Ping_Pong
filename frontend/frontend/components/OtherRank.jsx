@@ -1,6 +1,7 @@
 import React from "react";
 import "../style/OtherRank.css";
 import { Link } from "react-router-dom";
+import Avatar from "./Avatar";
 
 
 function OtherRank({ index, user }) {
@@ -10,7 +11,7 @@ function OtherRank({ index, user }) {
     return (
         <div className={`other-ranks ${rankClass}`}>
             <div className="right">
-            <div><img src={`https://${window.location.hostname}${user.profile_image}`} alt="flag" className="image"/></div>
+            <div><Avatar src={user.profile_image} name={user.username} className="image"/></div>
             <div><Link to={`/friend_profile/${user.username}`} className="username" style={{ textDecoration: 'none' }}>{user.username}</Link></div>
             </div>
             <div className="rank">Rank {index + 1}</div>

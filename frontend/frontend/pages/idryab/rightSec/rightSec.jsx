@@ -244,6 +244,7 @@ const RightSec = ({ messages, selecteduser, setPage, page, onBlockChange }) => {
               {isIncoming ? (
                 <MsgBubble
                   profilePicture={selecteduser.profile_image}
+                  name={selecteduser.username}
                   messages={data}
                   compact={compact}
                 />

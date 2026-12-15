@@ -57,7 +57,7 @@ function Dashboard() {
     return (
 		<div className="dash_all">
             <div className="dright">
-                <div className="Level"><Level profile={profile}/></div>
+                <div className="Level"><Level profile={profile} isSelf/></div>
                 
                 <div className="ProgressChart"><ProgressChart profile={profile}/></div>
 
@@ -70,7 +70,7 @@ function Dashboard() {
                         </div>
                     
                         <div className="nbra">
-                            <div className="dtitle">Number of achievements</div>
+                            <div className="dtitle">Achievements</div>
                             <div className="nbr">{(Number(profile.achievements) || 0) + 1}</div>
                         </div>
                     
@@ -83,16 +83,16 @@ function Dashboard() {
                 <div className="DonutChart"><DonutChart profile={profile}/></div>
                 <div className="BarChart"><BarChart profile={profile}/></div>
                 <div className="nbra_total">
-                    <div className="dtitle">Total Games Played</div>
+                    <div className="dtitle">Games played</div>
                     <div className="nbr">{profile.total_game}</div>
                 </div>
                 <div className="wl">
                     <div className="nbra">
-                        <div className="dtitle">Win Counts</div>
+                        <div className="dtitle">Wins</div>
                         <div className="nbr">{profile.wins}</div>
                     </div>
                     <div className="nbra">
-                        <div className="dtitle">Loss Counts</div>
+                        <div className="dtitle">Losses</div>
                         <div className="nbr">{profile.loss}</div>
                     </div>
                 </div>

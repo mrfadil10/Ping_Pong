@@ -1,22 +1,15 @@
 import React from 'react';
 import './header.css';
+import Avatar from "../../../components/Avatar";
 
-function resolveAvatar(path) {
-  if (!path) return '/media/profile_images/default_profile_image.jpg';
-  if (path.startsWith('http') || path.startsWith('/')) return path;
-  return `/media/${path}`;
-}
-
-const Header = ({ profilePicture }) => {
+const Header = ({ profilePicture, name }) => {
   return (
     <div className="header-card">
-      <img
-        src={resolveAvatar(profilePicture)}
+      <Avatar
+        src={profilePicture}
+          name={name}
         alt="Profile"
         className="profile-picture"
-        onError={(e) => {
-          e.currentTarget.src = '/media/profile_images/default_profile_image.jpg';
-        }}
       />
       <div className="header-info">
         <h3 className="header-name">Comms</h3>

@@ -8,6 +8,7 @@ import FriendBlock from "./FriendBlock";
 
 import { useData } from '../DatasContext';
 import PageSkeleton from "./PageSkeleton";
+import Avatar from "./Avatar";
 
 function Cprofil({ profile }) {
     const { setNotifications, loadNotifications } = useData();
@@ -66,11 +67,6 @@ function Cprofil({ profile }) {
         return <PageSkeleton compact />;
 
     const percentValue = Math.min(100, Math.max(0, Number(profile.percent) || 0));
-    const imageSrc = profile.profile_image
-        ? (profile.profile_image.startsWith("http")
-            ? profile.profile_image
-            : `https://${window.location.hostname}${profile.profile_image.startsWith("/") ? "" : "/media/"}${profile.profile_image}`)
-        : `https://${window.location.hostname}/media/profile_images/default_profile_image.jpg`;
 
     const handleFriendRemoved = (friendUsername) => {
         setAllfriends((prev) => prev.filter((f) => f.username !== friendUsername));
@@ -94,7 +90,7 @@ function Cprofil({ profile }) {
         <div className="profil_alls">
             <div className="profil">
                 <div className="block_img">
-                    <img src={imageSrc} alt="Profile" className="image" />
+                    <Avatar src={profile.profile_image} name={profile.username} className="image" />
                     <div className="on">
                         <div className={profile.is_online ? 'online' : 'offline'}></div>
                         <p>{profile.is_online ? "Online" : "Offline"}</p>

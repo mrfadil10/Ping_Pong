@@ -4,6 +4,8 @@ import user1Image from '/vite.svg';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import vsIcon from '../../../../assets/VS.svg';
+import Avatar from "../../../../components/Avatar";
+import MatchHud from '../../components/MatchHud';
 
 
 const GameComponent = ({ x, player1, player2, round, color, onGameEnd }) => {
@@ -343,7 +345,7 @@ const GameComponent = ({ x, player1, player2, round, color, onGameEnd }) => {
             <div className="pong-game-container">
                 <div className="users-info">
                     <div className="user-info">
-                        <img src="/media/profile_images/avatar2_tICSu6O.png" alt="user 1" className="user-avatar" style={{ width: "100px", height: "100px" }}/>
+                        <Avatar name="Player 1" className="user-avatar" style={{ width: "100px", height: "100px" }}/>
                         <div className="user-details">
                             <p className="user-name">{player1}</p>
                         </div>
@@ -355,9 +357,10 @@ const GameComponent = ({ x, player1, player2, round, color, onGameEnd }) => {
                         <div className="user-details">
                             <p className="user-name">{player2}</p>
                         </div>
-                        <img src="/media/profile_images/avatar2_tICSu6O.png" alt="user 2" className="user-avatar" style={{ width: "100px", height: "100px" }}/>
+                        <Avatar name="Player 2" className="user-avatar" style={{ width: "100px", height: "100px" }}/>
                     </div>
                 </div>
+                <MatchHud goal={score_max} leave={false} controls={[{ who: player1 || "Left", keys: ["W", "S"] }, { who: player2 || "Right", keys: ["↑", "↓"] }]} />
                 <div className="game-container">
                     <canvas ref={canvasRef} width="800" height="500" id="pong"></canvas>
                     <div className="touch-controls">

@@ -14,7 +14,7 @@ const BarChart = ({profile}) => {
     labels: ['Win', 'Loss'], // Categories for each bar
     datasets: [
       {
-        label: 'Win/Loss Streak',
+        label: 'Wins vs losses',
         data: [win, los], // Win and Loss values
         backgroundColor: ['#00f0ff', '#ff0055'],
         borderRadius: 3,
@@ -68,7 +68,7 @@ const BarChart = ({profile}) => {
 
   return (
     <div className="bar-chart-container">
-      <h2 className="chart-title">Win/Loss Streak</h2>
+      <h2 className="chart-title">Wins vs Losses</h2>
       <Bar data={data} options={options} />
     </div>
   );

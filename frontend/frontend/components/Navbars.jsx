@@ -12,7 +12,7 @@ import '../style/Navbar.css';
 import Logout from '../pages/Logout';
 
 const navLinks = [
-    { to: '/Profil', label: 'Profil', icon: profileIcon },
+    { to: '/Profil', label: 'Profile', icon: profileIcon },
     { to: '/Dashboard', label: 'Dashboard', icon: dashboardIcon },
     { to: '/game', label: 'Game', icon: gameIcon },
     { to: '/Chat', label: 'Chat', icon: chatIcon },
@@ -48,13 +48,19 @@ function Navbars() {
     }, [mobileOpen]);
 
     const currentRoute = navLinks.find((item) => location.pathname.startsWith(item.to));
+    const EXTRA_TITLES = [
+        ['/friend_profile', 'Player'], ['/DataRights', 'Privacy'], ['/PrivacyPolicy', 'Privacy'],
+        ['/RestoreAccount', 'Restore account'], ['/tournament', 'Tournament'], ['/show', 'Tournament'],
+        ['/soloGame', 'Solo match'], ['/localeGame', 'Local match'], ['/randomlyGame', 'Online match'],
+    ];
+    const extraTitle = EXTRA_TITLES.find(([prefix]) => location.pathname.startsWith(prefix))?.[1];
 
     return (
         <nav className={`navbars${mobileOpen ? ' mobile-open' : ''}`} ref={navRef} aria-label="Primary Navigation">
             <div className="nav-mobile-bar">
                 <div className="nav-mobile-brand">
                     <img className="mobile-logo" src={Logo} alt="Ping Pong Logo" />
-                    <span className="nav-mobile-title">{currentRoute ? currentRoute.label : 'CyberPong'}</span>
+                    <span className="nav-mobile-title">{currentRoute ? currentRoute.label : (extraTitle || 'Ping Pong')}</span>
                 </div>
                 <button
                     type="button"

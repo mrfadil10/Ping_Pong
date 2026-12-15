@@ -1,11 +1,6 @@
 import React from 'react';
 import './MsgBubble.css';
-
-function resolveAvatar(path) {
-  if (!path) return '/media/profile_images/default_profile_image.jpg';
-  if (path.startsWith('http') || path.startsWith('/')) return path;
-  return `/media/${path}`;
-}
+import Avatar from "../../../components/Avatar";
 
 function formatMessageTime(timestamp) {
   if (!timestamp) return '';
@@ -16,7 +11,7 @@ function formatMessageTime(timestamp) {
   return `${hours}:${minutes}`;
 }
 
-const MsgBubble = ({ profilePicture, messages, compact = false }) => {
+const MsgBubble = ({ profilePicture, name, messages, compact = false }) => {
   const msgtime = formatMessageTime(messages?.timestamp);
   if (!messages) return null;
 
@@ -25,13 +20,11 @@ const MsgBubble = ({ profilePicture, messages, compact = false }) => {
       {compact ? (
         <div className="senderIconSpacer" aria-hidden="true" />
       ) : (
-        <img
-          src={resolveAvatar(profilePicture)}
+        <Avatar
+          src={profilePicture}
+          name={name}
           alt="Sender avatar"
           className="senderIcon"
-          onError={(e) => {
-            e.currentTarget.src = '/media/profile_images/default_profile_image.jpg';
-          }}
         />
       )}
       <div className='msg-body'>

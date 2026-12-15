@@ -6,11 +6,8 @@ import '../GameCss/game.css';
 import '../../../App.css';
 import { useData } from '../../../DatasContext';
 import soloIcon from '../../../assets/Solo.svg';
-import blackSoloIcon from '../../../assets/BlackSolo.svg';
 import friendsIcon from '../../../assets/Friends.svg';
-import blackFriendsIcon from '../../../assets/BlackFriends.svg';
 import randomIcon from '../../../assets/Random.svg';
-import blackRandomIcon from '../../../assets/BlackRandom.svg';
 import blackBoardIcon from '../../../assets/BlackBoard.svg';
 import whiteBoardIcon from '../../../assets/WhiteBoard.svg';
 import purpleBoardIcon from '../../../assets/PurpleBoard.svg';
@@ -37,10 +34,6 @@ function Game() {
 	};
 	
 
-	const getImageSrc1 = () => (mode === 'solo' ? soloIcon : blackSoloIcon);
-	const getImageSrc2 = () => (mode === 'friends' ? friendsIcon : blackFriendsIcon);
-	const getImageSrc4 = () => (mode === 'local' ? randomIcon : blackRandomIcon);
-	const getImageSrc3 = () => (mode === 'random' ? randomIcon : blackRandomIcon);
 
 	const handleStartGame = () => {
         switch(mode) {
@@ -62,53 +55,71 @@ function Game() {
         }
     };
 
+	const MODES = [
+		{ id: 'solo', label: 'Solo', hint: 'Practice against the bot', icon: soloIcon, onClick: () => setMode('solo') },
+		{ id: 'local', label: 'Local', hint: 'Two players, one keyboard', icon: randomIcon, onClick: () => setMode('local') },
+		{ id: 'friends', label: 'Friends', hint: 'Invite a friend online', icon: friendsIcon, onClick: handleFriendsClick },
+		{ id: 'random', label: 'Random', hint: 'Matchmake with anyone', icon: randomIcon, onClick: () => setMode('random') },
+	];
+	const TABLES = [
+		{ value: 'black', label: 'Black', icon: blackBoardIcon },
+		{ value: 'white', label: 'White', icon: whiteBoardIcon },
+		{ value: '#300863', label: 'Purple', icon: purpleBoardIcon },
+	];
+
 	return (
 	<div className="game">
-		<div className='mini-background'>
-			<div className="mode-select">
-				<button className={mode === 'solo' ? 'active match' : 'match'} onClick={() => setMode('solo')}>
-					<img src={getImageSrc1()} alt="logo" /> Solo</button>
-				<button className={mode === 'local' ? 'active match' : 'match'} onClick={() => setMode('local')}>
-					<img src={getImageSrc4()} alt="logo" /> Local</button>
-				<button className={mode === 'friends' ? 'active match' : 'match'} onClick={handleFriendsClick}>
-					<img src={getImageSrc2()} alt="logo" /> Friends</button>
-				<button className={mode === 'random' ? 'active match' : 'match'} onClick={() => setMode('random')}>
-					<img src={getImageSrc3()} alt="logo" /> Random</button>
-			</div>
-			<div>
-				<div className='color-table'>
-					<span className='color-table'>Black</span>
-					<span className='color-table'>white</span>
-					<span className='color-table'>purple</span>
+		<div className='mini-background gs-panel'>
+			<header className="gs-head">
+				<h1 className="gs-title">New match</h1>
+				<p className="gs-sub">Pick a mode, a table and how many goals win.</p>
+			</header>
+
+			<section className="gs-section" aria-labelledby="gs-mode">
+				<h2 id="gs-mode" className="gs-label">Mode</h2>
+				<div className="gs-modes" role="radiogroup" aria-label="Game mode">
+					{MODES.map(m => (
+						<button key={m.id} type="button" role="radio" aria-checked={mode === m.id}
+							className={`gs-mode${mode === m.id ? ' is-active' : ''}`} onClick={m.onClick}>
+							<img src={m.icon} alt="" aria-hidden="true" />
+							<span className="gs-mode-name">{m.label}</span>
+							<span className="gs-mode-hint">{m.hint}</span>
+						</button>
+					))}
 				</div>
-			</div>
-			<div className="color-select">
-				<button className={color === 'black' ? 'active match' : 'match'} onClick={() => setColor('black')}>
-					<img src={blackBoardIcon} alt="Black board"/>
-				</button>
-				<button className={color === 'white' ? 'active match' : 'match'} onClick={() => setColor('white')}>
-					<img src={whiteBoardIcon} alt="White board"/>
-				</button>
-				<button className={color === '#300863' ? 'active match' : 'match'} onClick={() => setColor('#300863')}>
-					<img src={purpleBoardIcon} alt="Purple board"/>
-				</button>
-			</div>
-			<div className="round-select horizontal">
-				<div className='container'>
-				<span className='profile'>Goals :</span>
-					<button className={round === 5 ? 'active rounds' : 'rounds'} onClick={() => setRound(5)}>5</button>
-					<button className={round === 7 ? 'active rounds' : 'rounds'} onClick={() => setRound(7)}>7</button>
-					<button className={round === 9 ? 'active rounds' : 'rounds'} onClick={() => setRound(9)}>9</button>
+			</section>
+
+			<section className="gs-section" aria-labelledby="gs-table">
+				<h2 id="gs-table" className="gs-label">Table</h2>
+				<div className="gs-tables" role="radiogroup" aria-label="Table color">
+					{TABLES.map(t => (
+						<button key={t.value} type="button" role="radio" aria-checked={color === t.value}
+							className={`gs-table${color === t.value ? ' is-active' : ''}`} onClick={() => setColor(t.value)}>
+							<img src={t.icon} alt="" aria-hidden="true" />
+							<span>{t.label}</span>
+						</button>
+					))}
 				</div>
-				<div className='separator'></div>
-				<div className="tournament">
-					<button className='start-game horizontal' onClick={handleToggleSearch}>
-					{/* <button className='start-game horizontal' onClick={() => setMode('tournaments')}> */}
-						<span>tournament</span>
-					</button>
+			</section>
+
+			<section className="gs-section" aria-labelledby="gs-goals">
+				<h2 id="gs-goals" className="gs-label">First to</h2>
+				<div className="gs-goals" role="radiogroup" aria-label="Goals to win">
+					{[5, 7, 9].map(n => (
+						<button key={n} type="button" role="radio" aria-checked={round === n}
+							className={`gs-goal${round === n ? ' is-active' : ''}`} onClick={() => setRound(n)}>
+							{n}
+						</button>
+					))}
 				</div>
+			</section>
+
+			<div className="gs-actions">
+				<button type="button" className='start-game gs-start' onClick={handleStartGame}>Start match</button>
+				<button type="button" className='gs-secondary' onClick={handleToggleSearch}>
+					Set up a tournament instead
+				</button>
 			</div>
-			<button className='start-game' onClick={handleStartGame}>Start</button>
 		</div>
 
 		{isVisibleSearch && (

@@ -1,12 +1,7 @@
 import React from 'react';
 import './conversation.css';
 import { Link } from 'react-router-dom';
-
-function resolveAvatar(path) {
-  if (!path) return '/media/profile_images/default_profile_image.jpg';
-  if (path.startsWith('http') || path.startsWith('/')) return path;
-  return `/media/${path}`;
-}
+import Avatar from "../../../components/Avatar";
 
 const Conversation = ({ friend, status }) => {
   let onlineUsers = [];
@@ -20,13 +15,11 @@ const Conversation = ({ friend, status }) => {
   return (
     <div className="conv-card">
       <div className="profile-picture-container">
-        <img
-          src={resolveAvatar(friend?.profile_image)}
+        <Avatar
+          src={friend?.profile_image}
+          name={friend?.username}
           alt={friend?.username || "Profile"}
           className="profile-picture"
-          onError={(e) => {
-            e.currentTarget.src = '/media/profile_images/default_profile_image.jpg';
-          }}
         />
         <span className={`conv-status-dot ${isOnline ? 'online' : 'offline'}`} />
       </div>

@@ -76,7 +76,7 @@
 	row-gap: 100px;
 }
 .winner_extra h1{
-	font-family: 'Kameron', sans-serif;
+	font-family: var(--font-display);
 	font-size: 35px;
 }
 

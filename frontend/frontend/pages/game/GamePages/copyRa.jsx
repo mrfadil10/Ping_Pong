@@ -11,6 +11,8 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { ACCESS_TOKEN } from '../../../constants';
 import vsIcon from '../../../assets/VS.svg';
+import Avatar from "../../../components/Avatar";
+import MatchHud from '../components/MatchHud';
 
 const SoloPage = () => {
     const location = useLocation();
@@ -401,7 +403,7 @@ const SoloPage = () => {
                 <div className="pong-game-container">
                     <div className="users-info">
                         <div className="user-info">
-                            {imagePath1 && <img src={`https://${window.location.hostname}${im_us1}`} className="user-avatar" alt="user 1"  style={{ width: "100px", height: "100px" }} />}
+                            <Avatar src={imagePath1 ? im_us1 : null} name={gameState.paddles.user1.name} className="user-avatar" style={{ width: "100px", height: "100px" }} />
                             <div className="user-details">
                                 <p className="user-name">{gameState.paddles.user1.name}</p>
                             </div>
@@ -413,9 +415,10 @@ const SoloPage = () => {
                             <div className="user-details">
                                 <p className="user-name">{gameState.paddles.user2.name}</p>
                             </div>
-                            {imagePath2 && <img src={`https://${window.location.hostname}${im_us2}`} className="user-avatar" alt="user 2"  style={{ width: "100px", height: "100px" }} />}
+                            <Avatar src={imagePath2 ? im_us2 : null} name={gameState.paddles.user2.name} className="user-avatar" style={{ width: "100px", height: "100px" }} />
                         </div>
                     </div>
+                    <MatchHud goal={gameState?.score_max} controls={[{ who: "You", keys: ["↑", "↓"] }]} confirmLeave="Leaving now counts as a forfeit. Leave the match?" />
                     <div className="game-container">
                         <canvas ref={canvasRef} width="800" height="500" id="pong"></canvas>
                         {isServingPause && <div className="ready-banner">GET READY!</div>}

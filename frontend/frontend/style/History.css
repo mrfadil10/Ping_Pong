@@ -102,3 +102,11 @@
         column-gap: 12px;
     }
 }
+
+/* Outcome accent on the row edge + opponent link */
+.history.victory-row .content { border-left-color: var(--accent-cyan); }
+.history.defeat-row .content { border-left-color: var(--accent-deep); }
+.history .content .vs-label { color: var(--text-secondary); font-size: .8em; font-weight: 500; }
+.history .content .history-opponent { color: inherit; text-decoration: none; }
+.history .content .history-opponent:hover { color: var(--accent-cyan); text-decoration: underline; text-underline-offset: 3px; }
+.history .content .history-date { color: var(--text-secondary); font-size: 14px; white-space: nowrap; }

@@ -6,6 +6,8 @@ import { useLocation } from 'react-router-dom';
 import WinComp from '../components/WinComp'
 import { useNavigate } from 'react-router-dom';
 import vsIcon from '../../../assets/VS.svg';
+import Avatar from "../../../components/Avatar";
+import MatchHud from '../components/MatchHud';
 
 
 const SoloPage = () => {
@@ -379,7 +381,7 @@ const SoloPage = () => {
             <div className="pong-game-container">
                 <div className="users-info">
                     <div className="user-info">
-                        <img src="/media/profile_images/avatar2_tICSu6O.png" alt="user 1" className="user-avatar" style={{ width: "100px", height: "100px" }}/>
+                        <Avatar name="Player 1" className="user-avatar" style={{ width: "100px", height: "100px" }}/>
                         <div className="user-details">
                             <p className="user-name">Player 1</p>
                         </div>
@@ -391,9 +393,10 @@ const SoloPage = () => {
                         <div className="user-details">
                             <p className="user-name">Player 2</p>
                         </div>
-                        <img src="/media/profile_images/avatar2_tICSu6O.png" alt="user 2" className="user-avatar" style={{ width: "100px", height: "100px" }}/>
+                        <Avatar name="Player 2" className="user-avatar" style={{ width: "100px", height: "100px" }}/>
                     </div>
                 </div>
+                <MatchHud goal={score_max} controls={[{ who: "Player 1", keys: ["W", "S"] }, { who: "Player 2", keys: ["↑", "↓"] }]} />
                 <div className="game-container">
                     <canvas ref={canvasRef} width="800" height="500" id="pong"></canvas>
                     <div className="touch-controls">

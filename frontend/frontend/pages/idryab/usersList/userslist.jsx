@@ -189,7 +189,7 @@ useEffect(() =>{
     <div className="chat-section">
       <div className='left-section'>
         <div className='top-left-section'>
-          <Header profilePicture={`https://${window.location.hostname}${userObj?.profile_image}`}/>
+          <Header profilePicture={userObj?.profile_image} name={userObj?.username}/>
           <div className="search-dropdown-wrap" ref={menuRef}>
             <SearchBar
               value={searchQuery}

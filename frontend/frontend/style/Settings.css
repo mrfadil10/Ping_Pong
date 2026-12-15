@@ -194,3 +194,13 @@
         width: 100%;
     }
 }
+
+.settings_all .scontent .line3 .fa-status {
+    gap: 10px; align-items: flex-start; max-width: 320px;
+    font-size: 14px; line-height: 1.4; color: var(--text-secondary);
+}
+.settings_all .scontent .line3 .fa-status strong { color: var(--text-primary); font-weight: 700; }
+.settings_all .scontent .line3 .fa-dot {
+    flex: none; width: 9px; height: 9px; margin-top: 5px; border-radius: 50%;
+    background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, .7);
+}

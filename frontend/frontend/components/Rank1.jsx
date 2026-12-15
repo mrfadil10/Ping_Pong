@@ -2,6 +2,7 @@ import React from "react";
 import "../style/Rank1.css"
 import tropher from "../assets/first.png"
 import { Link } from "react-router-dom";
+import Avatar from "./Avatar";
 
 function Rank1({ user }) {
 
@@ -9,7 +10,7 @@ function Rank1({ user }) {
         <div className="first-rank">
                 <div ><img src={tropher} alt="flag" className="tropher"/></div>
                 <div className="middle">
-                    <div><img src={`https://${window.location.hostname}${user.profile_image}`} alt="flag" className="image"/></div>
+                    <div><Avatar src={user.profile_image} name={user.username} className="image"/></div>
                     <div><Link to={`/friend_profile/${user.username}`} className="username" style={{ textDecoration: 'none' }}>{user.username}</Link></div>
 
                 </div>

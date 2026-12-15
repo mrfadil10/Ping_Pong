@@ -6,6 +6,7 @@ import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import "../style/Settings.css";
 import PageSkeleton from "../components/PageSkeleton";
+import Avatar from "../components/Avatar";
 
 function Settings() {
     const [username, setUsername] = useState("");
@@ -164,13 +165,10 @@ function Settings() {
 
                 <div className="line1">
                     <div>
-                        <img
-                            src={
-                                profile.profile_image?.startsWith('blob:')
-                                    ? profile.profile_image
-                                    : `https://${window.location.hostname}${profile.profile_image}`
-                            }
-                            alt="Profile"
+                        <Avatar
+                            src={profile.profile_image}
+                            name={profile.username}
+                            alt="Change profile picture"
                             className="images"
                             onClick={() => document.getElementById('fileInput').click()}
                             style={{ cursor: "pointer", objectFit: "cover" }}
@@ -247,13 +245,12 @@ function Settings() {
                             onKeyDown={handleKeyDown}
                         />
                         <div>
-                            <label className="fa">
-                                <input
-                                    type="checkbox"
-                                    className="checkbox-input"
-                                />
-                                2FA
-                            </label>
+                            <p className="fa fa-status">
+                                <span className="fa-dot" aria-hidden="true" />
+                                <span>
+                                    <strong>Two-factor sign-in is on.</strong> Password logins ask for a code sent to your email.
+                                </span>
+                            </p>
                         </div>
                     </div>
                 </div>

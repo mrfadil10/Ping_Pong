@@ -3,6 +3,7 @@ import api from "../api";
 import { toast } from 'react-toastify';
 import "../style/Friends.css";
 import { Link } from "react-router-dom";
+import Avatar from "./Avatar";
 
 function FriendBlock({ friendusername, onUnblocked }) {
     const [friendprofile, setFriendprofile] = useState(null);
@@ -46,15 +47,12 @@ function FriendBlock({ friendusername, onUnblocked }) {
     const isOnline = Boolean(friendprofile?.is_online || onlineUsers.includes(friendusername));
     const displayName = friendprofile?.username || friendusername;
     const rawImg = friendprofile?.profile_image;
-    const avatarSrc = rawImg
-        ? (rawImg.startsWith("http") ? rawImg : `${rawImg.startsWith("/") ? "" : "/media/"}${rawImg}`)
-        : "/media/profile_images/default_profile_image.jpg";
 
     return (
         <div className="friends">
             <div className="users">
                 <div className="on">
-                    <img src={avatarSrc} alt={displayName} className="image" style={{ width: "50px", height: "50px" }} />
+                    <Avatar src={rawImg} name={displayName} alt={displayName} className="image" style={{ width: "50px", height: "50px" }} />
                     <div className={isOnline ? 'online' : 'offline'}></div>
                 </div>
                 <h1>

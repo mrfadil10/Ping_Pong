@@ -1,11 +1,6 @@
 import React from 'react';
 import './msgCard.css';
-
-function resolveAvatar(path) {
-  if (!path) return '/media/profile_images/default_profile_image.jpg';
-  if (path.startsWith('http') || path.startsWith('/')) return path;
-  return `/media/${path}`;
-}
+import Avatar from "../../../components/Avatar";
 
 const MsgCard = ({ friend, status, selectuser, isActive }) => {
   let onlineUsers = [];
@@ -22,13 +17,11 @@ const MsgCard = ({ friend, status, selectuser, isActive }) => {
   return (
     <div className={`user-card${active ? ' active-chat' : ''}`}>
       <div className="ppc">
-        <img
-          src={resolveAvatar(friend?.profile_image)}
+        <Avatar
+          src={friend?.profile_image}
+          name={friend?.username}
           alt={friend?.username || "Profile"}
           className="prfpicture"
-          onError={(e) => {
-            e.currentTarget.src = '/media/profile_images/default_profile_image.jpg';
-          }}
         />
         <div className={`status-indicator ${isOnline ? 'online' : 'offline'}`}></div>
       </div>

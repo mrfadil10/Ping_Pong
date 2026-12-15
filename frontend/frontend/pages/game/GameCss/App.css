@@ -85,16 +85,16 @@
   animation: pulse 1.5s infinite;
 }
 
-.user-info {
+.users-info .user-info {
   display: flex;
   height: 10px;
   align-items: center;
   color: #f1deff;
 }
 
-.user-avatar {
+.users-info .user-avatar {
   position: relative;
-  top: -20px;
+  top: 0;
   width: 60px;
   height: 60px;
   border-radius: 50%;
@@ -105,21 +105,21 @@
   scale: 0.9;
 }
 
-.user-name {
+.users-info .user-name {
   font-size: 23px;
   font-weight: bold;
   margin-bottom: 0px;
 }
-.user-info {
+.users-info .user-info {
   margin-left: 20px;
   margin-right: 20px;
 }
-.user-score {
+.users-info .user-score {
   font-weight: bold;
   font-size: 20px;
   margin-left: 50%;
 }
-.user-details{
+.users-info .user-details{
   margin-right: 15px;
   margin-left: 15px;
   
@@ -266,19 +266,19 @@
   }
 
   @media (max-width: 640px) {
-    .user-info {
+    .users-info .user-info {
       height: auto;
       margin: 0 6px;
     }
 
-    .user-avatar {
+    .users-info .user-avatar {
       top: 0;
       width: 44px;
       height: 44px;
     }
 
-    .user-name,
-    .user-score {
+    .users-info .user-name,
+    .users-info .user-score {
       font-size: 16px;
       margin-left: 8px;
     }
@@ -363,3 +363,14 @@
 	0% { opacity: 0; }
 	100% { opacity: 1; }
   }
+/* Phones: keep both players and VS on one row; inline 100px sizes need overriding */
+@media (max-width: 640px) {
+  .users-info { flex-wrap: nowrap; justify-content: space-between; gap: 6px; padding: 10px 12px; }
+  .users-info .user-info { flex: 1 1 0; min-width: 0; margin: 0; gap: 8px; }
+  .users-info .user-info:last-child { justify-content: flex-end; }
+  .users-info .user-avatar { width: 44px !important; height: 44px !important; top: 0; flex: none; }
+  .users-info .user-details { margin: 0; min-width: 0; }
+  .users-info .user-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+  .users-info #vs { flex: none; margin: 0; width: auto; }
+  .users-info #vs img { width: 34px !important; height: 34px !important; }
+}
