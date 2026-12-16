@@ -100,3 +100,69 @@ def rename_in_history(old, new):
     GameResult.objects.filter(player1=old).update(player1=new)
     GameResult.objects.filter(player2=old).update(player2=new)
     GameResult.objects.filter(winner=old).update(winner=new)
+
+
+def summary(username, timeline_size=60, form_size=10, rivals_size=5):
+    """Everything the Stats page shows for one player, computed from their matches."""
+    games = list(
+        GameResult.objects.filter(Q(player1=username) | Q(player2=username)).order_by('created_at', 'id')
+    )
+    stats = empty_stats()
+    timeline, rivals = [], {}
+    points_for = points_against = 0
+    best_streak = streak = 0
+    for g in games:
+        is_p1 = g.player1 == username
+        mine, theirs = (g.player1_score, g.player2_score) if is_p1 else (g.player2_score, g.player1_score)
+        opponent = g.player2 if is_p1 else g.player1
+        won = g.winner == username
+        stats = apply_result(stats, won, mine, theirs)
+        points_for += mine
+        points_against += theirs
+        streak = streak + 1 if won else 0
+        best_streak = max(best_streak, streak)
+        r = rivals.setdefault(opponent, {'opponent': opponent, 'games': 0, 'wins': 0, 'losses': 0})
+        r['games'] += 1
+        r['wins' if won else 'losses'] += 1
+        timeline.append({
+            'id': g.id, 'date': g.created_at.isoformat(), 'won': won, 'opponent': opponent,
+            'score': mine, 'opponent_score': theirs, 'rating': stats['score'],
+        })
+
+    current = None
+    if games:
+        last_won = timeline[-1]['won']
+        count = 0
+        for t in reversed(timeline):
+            if t['won'] != last_won:
+                break
+            count += 1
+        current = {'type': 'W' if last_won else 'L', 'count': count}
+
+    total = len(games)
+    wins = stats['wins']
+    return {
+        'username': username,
+        'games': total,
+        'wins': wins,
+        'losses': total - wins,
+        'win_rate': round(100 * wins / total, 1) if total else None,
+        'current_streak': current,
+        'best_win_streak': best_streak,
+        'points_for': points_for,
+        'points_against': points_against,
+        'avg_margin': round((points_for - points_against) / total, 1) if total else None,
+        'timeline': timeline[-timeline_size:],
+        'form': list(reversed(timeline[-form_size:])),   # newest first
+        'rivals': _with_images(sorted(rivals.values(), key=lambda r: (-r['games'], r['opponent']))[:rivals_size]),
+    }
+
+
+def _with_images(rivals):
+    images = dict(
+        UserProfile.objects.filter(user__username__in=[r['opponent'] for r in rivals])
+        .values_list('user__username', 'profile_image')
+    )
+    for r in rivals:
+        r['image'] = images.get(r['opponent']) or None
+    return rivals

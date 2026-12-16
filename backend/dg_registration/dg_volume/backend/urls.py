@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
-from pages.views import CheckBlockedList, GetBlockList, RejectFriend, FriendReqState, UnBlockFriend, BlockFriend, Notificationzzzz, allFriendzzzz, Friendzzzz, CreateUserView, UserProfileView, AddFriendView, ListFriendsView, RemoveFriendView, FriendProfileView, LogoutView, UserSettingsView, SearchUserView, LeaderboardView, AnonymizeDataView, UserInfoView, DeleteUserView, PermanentDeleteAccountView, PermanentDeleteAccountView, RestoreAccountView, UserIsDeletedView, GoogleLoginView, LoadMessagesView, SearchFriends, PasswordLoginView, VerifyCodeView, GameResultView
+from pages.views import CheckBlockedList, GetBlockList, RejectFriend, FriendReqState, UnBlockFriend, BlockFriend, Notificationzzzz, allFriendzzzz, Friendzzzz, CreateUserView, UserProfileView, AddFriendView, ListFriendsView, RemoveFriendView, FriendProfileView, LogoutView, UserSettingsView, PlayerSearchView, LeaderboardView, LeaderboardTopView, AnonymizeDataView, UserInfoView, DeleteUserView, PermanentDeleteAccountView, PermanentDeleteAccountView, RestoreAccountView, UserIsDeletedView, GoogleLoginView, LoadMessagesView, SearchFriends, PasswordLoginView, VerifyCodeView, GameResultView, PlayerStatsView, ExportDataView
 from pages.auth_cookies import CookieTokenRefreshView
 from django.conf.urls.static import static
 from django.urls import re_path
@@ -22,8 +22,9 @@ urlpatterns = [
     path('api/friend_profile/<str:username>/', FriendProfileView.as_view(), name='friend-profile'),
     path('api/logout/', LogoutView.as_view(), name='logout'),
     path('api/user/settings/', UserSettingsView.as_view(), name='user-settings'),
-    path("api/user/search/", SearchUserView.as_view(), name='search-user'),
+    path("api/players/search/", PlayerSearchView.as_view(), name='player-search'),
     path("api/user/leaderboard/", LeaderboardView.as_view(), name='leaderboard'),
+    path("api/leaderboard/top/", LeaderboardTopView.as_view(), name='leaderboard-top'),
     path("api/user/anonymize-data/", AnonymizeDataView.as_view(), name='anonymize-data'),
     path('api/user/UserInfo/', UserInfoView.as_view(), name='user-info'),
     path('api/user/UserDelete/', DeleteUserView.as_view(), name='user-info'),
@@ -34,6 +35,8 @@ urlpatterns = [
     path('accounts/', include('allauth.urls')),
     path('api/verify_code/', VerifyCodeView.as_view(), name='verify_code'),
     path('api/gameresults/', GameResultView.as_view(), name='gameresult-list'),
+    path('api/stats/', PlayerStatsView.as_view(), name='player-stats'),
+    path('api/user/export/', ExportDataView.as_view(), name='export-data'),
     # path('users/', WhoTalkedWith.as_view(), name='users'),
     path('api/users/', Friendzzzz.as_view(), name='users'),
     path('api/allfriendz/', allFriendzzzz.as_view(), name='allfrindz'),

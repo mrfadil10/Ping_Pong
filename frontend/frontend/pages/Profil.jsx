@@ -4,7 +4,6 @@ import api from "../api";
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import "../style/Profil.css";
-import Search from "../components/Search";
 import Cprofil from "../components/Cprofil";
 import MatchHistory from "../components/MatchHistory";
 import Achievement from "../components/Achievement";
@@ -39,7 +38,6 @@ function Profil() {
                 <div className="first">
                     <div className="userss"><Cprofil profile={user} /></div>
                     <div className="AS">
-                        <div className="Search"><Search /></div>
                         <div className="Achievement"><Achievement profile={user} /></div>
                     </div>
                 </div>

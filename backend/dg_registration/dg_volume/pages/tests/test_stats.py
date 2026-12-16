@@ -99,11 +99,44 @@ class SettingsTests(TestCase):
         self.assertTrue(User.objects.get(pk=self.ann.pk).check_password("Another-pass-987!"))
 
     def test_anonymize_twice_and_no_known_password(self):
-        self.assertEqual(self.client.post("/api/user/anonymize-data/").status_code, 200)
+        self.assertEqual(self.client.post("/api/user/anonymize-data/").status_code, 400)   # password needed
+        self.assertEqual(self.client.post("/api/user/anonymize-data/", {"password": PASSWORD}).status_code, 200)
         ben = make_user("ben2")
         self.client.cookies["access_token"] = access_cookie(ben).split("=", 1)[1]
-        self.assertEqual(self.client.post("/api/user/anonymize-data/").status_code, 200)
+        self.assertEqual(self.client.post("/api/user/anonymize-data/", {"password": PASSWORD}).status_code, 200)
         ann = User.objects.get(pk=self.ann.pk)
         self.assertEqual(ann.username, f"anonymized_{ann.pk}")
         self.assertFalse(ann.has_usable_password())
         self.assertEqual(GameResult.objects.get().player1, ann.username)
+
+
+@isolated
+class StatsEndpointTests(TestCase):
+    def setUp(self):
+        self.ann = make_user("ann")
+        make_user("ben")
+        make_user("cat")
+        self.client.cookies["access_token"] = access_cookie(self.ann).split("=", 1)[1]
+        # ann: W W W L W W vs ben/cat
+        for p2, winner, s in [("ben", "ann", (5, 1)), ("ben", "ann", (5, 2)), ("cat", "ann", (5, 0)),
+                              ("ben", "ben", (3, 5)), ("cat", "ann", (5, 4)), ("ben", "ann", (5, 3))]:
+            record_match("ann", p2, winner, s[0], s[1], 0, 0)
+
+    def test_summary(self):
+        res = self.client.get("/api/stats/")
+        self.assertEqual(res.status_code, 200)
+        d = res.json()
+        self.assertEqual((d["games"], d["wins"], d["losses"], d["win_rate"]), (6, 5, 1, 83.3))
+        self.assertEqual(d["current_streak"], {"type": "W", "count": 2})
+        self.assertEqual(d["best_win_streak"], 3)
+        self.assertEqual((d["points_for"], d["points_against"]), (28, 15))
+        self.assertEqual({k: d["rivals"][0][k] for k in ("opponent", "games", "wins", "losses")}, {"opponent": "ben", "games": 4, "wins": 3, "losses": 1})
+        self.assertEqual([f["won"] for f in d["form"]], [True, True, False, True, True, True])
+        self.assertEqual(d["timeline"][-1]["rating"], profile("ann").score)
+
+    def test_other_player_and_unknown(self):
+        d = self.client.get("/api/stats/", {"username": "ben"}).json()
+        self.assertEqual((d["games"], d["wins"], d["current_streak"]), (4, 1, {"type": "L", "count": 1}))
+        self.assertEqual(self.client.get("/api/stats/", {"username": "nobody"}).status_code, 404)
+        self.client.cookies.clear()
+        self.assertEqual(self.client.get("/api/stats/").status_code, 401)

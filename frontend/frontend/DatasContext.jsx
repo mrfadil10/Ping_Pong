@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { announceNewBadges } from "./components/badgeToasts";
 import api from "./api";
+import { isSignedIn } from "./auth";
 import useWebSocket, { ReadyState } from "react-use-websocket";
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -8,7 +9,8 @@ import 'react-toastify/dist/ReactToastify.css';
 const DatasContext = createContext();
 
 export const DatasProvider = ({ children }) => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  // Signed in from an earlier visit: load the profile and notifications on any page.
+  const [isAuthenticated, setIsAuthenticated] = useState(isSignedIn);
   const [user, setUser] = useState(null);
   const [Notifs, setNotifications] = useState([]);
   const [currentRound, setCurrentRound] = useState(0);
@@ -48,6 +50,16 @@ export const DatasProvider = ({ children }) => {
     if (isAuthenticated && Notifs.length === 0)
       loadNotifications();
   }, [isAuthenticated]); 
+
+  // Forget the signed-in player (closes the chat socket too, as its URL needs a user).
+  const signOutLocally = () => {
+    setIsAuthenticated(false);
+    setUser(null);
+    setNotifications([]);
+    setFriendReq(null);
+    setInviteGame(null);
+    setDatas([]);
+  };
   
   //===============================================================================================
 
@@ -110,7 +122,7 @@ export const DatasProvider = ({ children }) => {
     }, [sendJsonMessage, getWebSocket]);
 
   return (
-    <DatasContext.Provider value={{ datas, setDatas, FriendReq, setFriendReq, InviteGame, Notifs, setNotifications, loadNotifications, user, setUser, isAuthenticated, setIsAuthenticated, sendJsonMessage, currentRound, setCurrentRound
+    <DatasContext.Provider value={{ signOutLocally, datas, setDatas, FriendReq, setFriendReq, InviteGame, Notifs, setNotifications, loadNotifications, user, setUser, isAuthenticated, setIsAuthenticated, sendJsonMessage, currentRound, setCurrentRound
       , players, setPlayers, winners, setWinners, color, setColor, round, setRound, next, setNext, i, setI
       }}>
         {children}

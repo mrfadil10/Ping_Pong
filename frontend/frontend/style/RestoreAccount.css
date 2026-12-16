@@ -1,5 +1,5 @@
 .Restore_all{
-    min-height: 100vh;
+    min-height: calc(100vh - var(--topbar-h, 0px));
     background: var(--bg-canvas);
     width: 100%;
     padding: 24px;

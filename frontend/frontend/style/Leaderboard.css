@@ -1,6 +1,6 @@
 .leaderboard_all{
     width: 100%;
-    min-height: 100vh;
+    min-height: calc(100vh - var(--topbar-h, 0px));
     padding: 24px 16px 48px;
     box-sizing: border-box;
     background: var(--bg-canvas);

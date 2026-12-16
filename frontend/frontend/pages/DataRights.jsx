@@ -1,105 +1,9 @@
-import React, { useState } from 'react';
-import api from "../api";
-import { useNavigate, Link } from "react-router-dom";
+import React from 'react';
+import { Link } from "react-router-dom";
 import "../style/dataRights.css";
-import { toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
 import shieldIcon from "../assets/account-shield.png";
 
 const DataRights = () => {
-    const [userInfo, setUserInfo] = useState({ username: "", email: "" });
-    const navigate = useNavigate();
-    const [show, setShow] = useState(false);
-
-    const confirmToast = (message, onConfirm) => {
-        toast.info(
-            <div>
-                <p>{message}</p>
-                <button
-                    onClick={() => {
-                        onConfirm();
-                        toast.dismiss();
-                    }}
-                    style={{ marginRight: '10px', backgroundColor: '#d33', color: 'white', padding: '5px 10px', border: 'none', borderRadius: '4px' }}
-                >
-                    Yes
-                </button>
-                <button
-                    onClick={() => toast.dismiss()}
-                    style={{ backgroundColor: '#3085d6', color: 'white', padding: '5px 10px', border: 'none', borderRadius: '4px' }}
-                >
-                    Cancel
-                </button>
-            </div>,
-            { autoClose: false, closeOnClick: false }
-        );
-    };
-
-    const requestAnonymization = () => {
-        confirmToast("Are you sure you want to anonymize your data? This action cannot be reversed.", () => {
-            api.post(`https://${window.location.hostname}/api/user/anonymize-data/`, {
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            })
-            .then(() => {
-                toast.success('Your data has been anonymized.');
-                navigate("/");
-            })
-            .catch(() => {
-                toast.error('There was an error processing your request.');
-            });
-        });
-    };
-
-    const fetchUserInfo = () => {
-        api.get(`https://${window.location.hostname}/api/user/UserInfo/`)
-            .then((res) => {
-                setUserInfo({
-                    username: res.data.username,
-                    email: res.data.email,
-                });
-                setShow(!show);
-            })
-            .catch(() => {
-                toast.error("Error fetching user info");
-            });
-    };
-
-    const handleDeleteAccount = () => {
-        confirmToast("Are you sure you want to delete your account? This action cannot be reversed.", () => {
-            api.delete(`https://${window.location.hostname}/api/user/UserDelete/`, {
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            })
-            .then(() => {
-                toast.success('Your account has been deleted.');
-                navigate("/");
-            })
-            .catch(() => {
-                toast.error('There was an error deleting your account.');
-            });
-        });
-    };
-
-    const handlePermanentDeleteAccount = () => {
-        confirmToast("Are you sure you want to permanently delete your account? This action cannot be reversed.", () => {
-            api.post(`https://${window.location.hostname}/api/user/permanent-delete/`, {
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            })
-            .then(() => {
-                toast.success('Your account has been permanently deleted.');
-                navigate("/");
-            })
-            .catch(() => {
-                toast.error('There was an error deleting your account.');
-            });
-        });
-    };
-
     return (
         <div className="policy_all">
             <div className="text">
@@ -130,17 +34,11 @@ const DataRights = () => {
                     <p>Under the GDPR, you have the following rights regarding your personal data:</p>
                     <ul>
                         <div className="link">
-                            <li><strong><div className="subtitle" onClick={fetchUserInfo}>Access to your data:</div></strong> You can request a copy of the information we hold about you.</li>
-                            {show && userInfo && (
-                                <div>
-                                    <p>Username: {userInfo.username}</p>
-                                    <p>Email: {userInfo.email}</p>
-                                </div>
-                            )}
-                            <li><strong><div className="subtitle"><Link to="/Settings">Data rectification:</Link></div></strong> You can correct or update your personal information.</li>
-                            <li><strong><div className="subtitle" onClick={handleDeleteAccount}>Data deletion:</div></strong> You have the right to request the deletion of your account and all your personal data.</li>
-                            <li><strong><div className="subtitle" onClick={handlePermanentDeleteAccount}>Data permanent deletion:</div></strong> You may request to have your account and personal data permanently deleted. This deletion can be reversed upon request, allowing your account and data to be restored.</li>
-                            <li><strong><div className="subtitle" onClick={requestAnonymization}>Data anonymization:</div></strong> You can request the anonymization of your personal data to protect your identity.</li>
+                            <li><strong><Link className="subtitle" to="/Settings#data">Access to your data:</Link></strong> Download a copy of everything we hold about you (account, profile, friends, matches, messages you sent) from Settings → Your data.</li>
+                            <li><strong><Link className="subtitle" to="/Settings#profile">Data rectification:</Link></strong> Correct or update your username, picture, email and password in Settings.</li>
+                            <li><strong><Link className="subtitle" to="/Settings#danger">Deactivation:</Link></strong> Hide your account and mark it for deletion. Signing in again within 30 days restores it.</li>
+                            <li><strong><Link className="subtitle" to="/Settings#danger">Deletion:</Link></strong> Delete your account and personal data right away. This can&rsquo;t be undone.</li>
+                            <li><strong><Link className="subtitle" to="/Settings#danger">Anonymization:</Link></strong> Replace your name, email and picture so your matches can no longer be linked to you.</li>
                         </div>
                     </ul><br/>
 

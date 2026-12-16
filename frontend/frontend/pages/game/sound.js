@@ -42,6 +42,9 @@ const SOUNDS = {
 
 export function play(name) {
     if (muted || !SOUNDS[name]) return;
+    // Browsers only allow audio after the player has interacted with the page; before
+    // that (e.g. the countdown right after a page load) stay silent instead of warning.
+    if (!audio && navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     try {
         audio = audio || new (window.AudioContext || window.webkitAudioContext)();
         if (audio.state === "suspended") audio.resume();

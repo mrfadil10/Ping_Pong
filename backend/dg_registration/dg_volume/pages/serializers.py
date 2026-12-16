@@ -14,9 +14,16 @@ class UserSerializer(serializers.ModelSerializer):
         return user
         
 
+class FriendSerializer(serializers.ModelSerializer):
+    """A friend as shown on a profile: never their email."""
+    class Meta:
+        model = User
+        fields = ["id", "username"]
+
+
 class UserProfileSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source='user.username', read_only=True)
-    friends = UserSerializer(many=True, read_only=True)
+    friends = FriendSerializer(many=True, read_only=True)
 
     class Meta:
         model = UserProfile

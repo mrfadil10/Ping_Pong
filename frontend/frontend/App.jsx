@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import "./App.css";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -24,12 +24,18 @@ import Online_Game from './pages/game/GamePages/onlineGame';
 import Show from './pages/game/GamePages/tournament/show';
 import TournamentSetup from './pages/game/GamePages/tournament/TournamentSetup';
 import Tournament from './pages/game/GamePages/tournament/tournament';
-import Statistics from './pages/game/GamePages/bonus/statistics';
+import Stats from './pages/Stats';
 import GameInvite from "./pages/idryab/GameInvite/gameInvite";
 // Game
 
 //import DatasContext
 import { DatasProvider } from './DatasContext'
+import TopBar from './components/topbar/TopBar'
+import { useShowsNav } from './components/useShowsNav'
+
+function TopBarSlot() {
+  return useShowsNav() ? <TopBar /> : null;
+}
 
 
 function App() {
@@ -55,6 +61,7 @@ function App() {
         </ProtectedRoute>
         </div>
         <div>
+          <ProtectedRoute redirect={false}><TopBarSlot /></ProtectedRoute>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/Profil" element={<ProtectedRoute><Profil/></ProtectedRoute>} />
@@ -76,7 +83,9 @@ function App() {
             <Route path="/show" element={<ProtectedRoute><Show/></ProtectedRoute>} />
             <Route path="/tournament" element={<ProtectedRoute><Tournament /></ProtectedRoute>} />
             {/* Game Bonus */}
-            <Route path="/Dashboard" element={<ProtectedRoute><Statistics /></ProtectedRoute>} />
+            <Route path="/Stats" element={<ProtectedRoute><Stats /></ProtectedRoute>} />
+            <Route path="/Stats/:username" element={<ProtectedRoute><Stats /></ProtectedRoute>} />
+            <Route path="/Dashboard" element={<Navigate to="/Stats" replace />} />
           </Routes>
         </div>
         </BrowserRouter>

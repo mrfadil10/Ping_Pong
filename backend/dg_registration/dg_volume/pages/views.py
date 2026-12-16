@@ -31,16 +31,17 @@ load_dotenv()
 from django.shortcuts import get_object_or_404
 from rest_framework.pagination import PageNumberPagination
 from asgiref.sync import sync_to_async
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, When
+from django.db.models.functions import Length
 from .google_auth import GoogleAuthError, user_for_google, verify_id_token
-from .stats import rename_in_history
+from .stats import rename_in_history, summary as stats_summary
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
 from django.db import transaction
 import re
 
-USERNAME_RE = re.compile(r'[A-Za-z0-9]{3,15}')
+USERNAME_RE = re.compile(r'[A-Za-z0-9_-]{3,15}')
 from .serializers import MessageSerializer, ConversationSerializer
 
 #=======Today===============
@@ -421,6 +422,35 @@ class LogoutView(APIView):
 
 #------------------------------------------------------------------------#
 
+AVATAR_MAX_BYTES = 2 * 1024 * 1024
+AVATAR_FORMATS = {'JPEG', 'PNG', 'WEBP', 'GIF'}
+
+
+def avatar_problem(upload):
+    """Why an uploaded avatar is refused, or None when it is a real, small enough image."""
+    if upload.size > AVATAR_MAX_BYTES:
+        return "Pictures can be up to 2 MB."
+    try:
+        from PIL import Image
+        with Image.open(upload) as img:
+            img.verify()
+            fmt = img.format
+    except Exception:
+        return "That file isn't an image we can use."
+    finally:
+        upload.seek(0)
+    if fmt not in AVATAR_FORMATS:
+        return "Use a JPEG, PNG, WebP or GIF picture."
+    return None
+
+
+def password_problem(user, password):
+    """Destructive actions ask for the password (accounts that have one)."""
+    if user.has_usable_password() and not user.check_password(password or ''):
+        return Response({"error": "Your password is incorrect."}, status=status.HTTP_400_BAD_REQUEST)
+    return None
+
+
 class UserSettingsView(APIView):
     permission_classes = [IsAuthenticated]
     parser_classes = (MultiPartParser, FormParser)
@@ -441,7 +471,7 @@ class UserSettingsView(APIView):
         old_username = user.username
         if username and username != old_username:
             if not USERNAME_RE.fullmatch(username):
-                return bad("Usernames are 3-15 letters or digits.")
+                return bad("Usernames are 3-15 letters, digits, - or _.")
             if User.objects.filter(username__iexact=username).exclude(pk=user.pk).exists():
                 return bad("That username is taken.")
             user.username = username
@@ -457,13 +487,21 @@ class UserSettingsView(APIView):
             user.set_password(new_password)
 
         if profile_image:
+            problem = avatar_problem(profile_image)
+            if problem:
+                return bad(problem)
             user.profile.profile_image = profile_image
 
-        if email:
+        if email and email.lower() != (user.email or '').lower():
             try:
                 validate_email(email)
             except DjangoValidationError:
                 return bad("Enter a valid email address.")
+            # Sign-in codes go to this address, so changing it needs the password.
+            if user.has_usable_password() and not user.check_password(password):
+                return bad("Enter your current password to change your email.")
+            if User.objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
+                return bad("That email is already used by another account.")
             user.email = email
 
         with transaction.atomic():
@@ -476,21 +514,50 @@ class UserSettingsView(APIView):
 
 #------------------------------------------------------------------------#
 
-class SearchUserView(APIView):
-    permission_classes = [AllowAny]
+class PlayerSearchView(APIView):
+    """Players whose name contains ?q= (best matches first, at most 8), for the search box."""
+    permission_classes = [IsAuthenticated]
+    LIMIT = 8
 
     def get(self, request):
-        username = request.GET.get('username')
-        if not username:
-            return Response({"error": "Username is required"}, status=status.HTTP_400_BAD_REQUEST)
+        q = (request.GET.get('q') or '').strip()
+        if not q:
+            return Response({"results": []})
+        q = q[:30]
+        profiles = (
+            UserProfile.objects.select_related('user')
+            .filter(user__username__icontains=q, user__is_active=True, is_deleted=False)
+            .annotate(
+                rank=Case(
+                    When(user__username__iexact=q, then=0),
+                    When(user__username__istartswith=q, then=1),
+                    default=2, output_field=IntegerField(),
+                ),
+                name_len=Length('user__username'),
+            )
+            .order_by('rank', 'name_len', 'user__username')[:self.LIMIT]
+        )
+        return Response({"results": [
+            {
+                "username": p.user.username,
+                "image": p.profile_image.name if p.profile_image else None,
+                "level": p.level,
+                "is_online": p.is_online,
+            }
+            for p in profiles
+        ]})
 
-        try:
-            user = User.objects.get(username=username)
-            profile = UserProfile.objects.get(user=user)
-            serializer = UserProfileSerializer(profile)
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        except User.DoesNotExist:
-            return Response({"error": "User not found"}, status=status.HTTP_404_NOT_FOUND)
+#------------------------------------------------------------------------#
+
+class PlayerStatsView(APIView):
+    """Stats page data for ?username= (default: you), computed from match history."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        username = request.GET.get('username') or request.user.username
+        if not User.objects.filter(username=username).exists():
+            return Response({"error": "No such player."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(stats_summary(username))
 
 #------------------------------------------------------------------------#
 
@@ -543,13 +610,46 @@ class GameResultView(APIView):
 
 
 
+LEADERBOARD_FIELDS = ('username', 'profile_image', 'level', 'score', 'wins', 'loss')
+
+
+def leaderboard_rows(profiles):
+    return [
+        {
+            'username': p.user.username,
+            'profile_image': p.profile_image.url if p.profile_image else None,
+            'level': p.level,
+            'score': p.score,
+            'wins': p.wins,
+            'loss': p.loss,
+        }
+        for p in profiles
+    ]
+
+
+def ranked_profiles():
+    return (UserProfile.objects.select_related('user')
+            .filter(user__is_active=True, is_deleted=False)
+            .order_by('-score', 'user__username'))
+
+
 class LeaderboardView(APIView):
-    permission_classes = [AllowAny]
+    # Signed-in players only, and only what the table shows: no friend or block lists.
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        profiles = UserProfile.objects.all().order_by('score').reverse()
-        serializer = UserProfileSerializer(profiles, many=True)
-        return Response(serializer.data)
+        return Response(leaderboard_rows(ranked_profiles()))
+
+
+class LeaderboardTopView(APIView):
+    # The home page's podium preview: open to visitors, so it names only players
+    # who have finished at least one match and shares nothing beyond the podium.
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        top = ranked_profiles().filter(total_game__gt=0)[:3]
+        return Response(leaderboard_rows(top))
 
 #------------------------------------------------------------------------#
 
@@ -558,6 +658,9 @@ class AnonymizeDataView(APIView):
 
     def post(self, request, *args, **kwargs):
         user = request.user
+        refused = password_problem(user, request.data.get('password'))
+        if refused:
+            return refused
 
         profile = UserProfile.objects.get(user=user)
         old_username = user.username
@@ -571,7 +674,7 @@ class AnonymizeDataView(APIView):
             user.save()
             rename_in_history(old_username, user.username)
 
-        return Response({'message': 'Your data has been anonymized.'}, status=200)
+        return clear_auth_cookies(Response({'message': 'Your data has been anonymized.'}, status=200))
 
 #------------------------------------------------------------------------#
 
@@ -584,27 +687,76 @@ class UserInfoView(APIView):
         data = {
             'username': user.username,
             'email': user.email,
+            'has_password': user.has_usable_password(),
+            'date_joined': user.date_joined,
         }
         return Response(data)
+
+
+class ExportDataView(APIView):
+    """Everything stored about you, as a JSON download (GDPR access/portability)."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        profile = user.profile
+        name = user.username
+        games = GameResult.objects.filter(Q(player1=name) | Q(player2=name)).order_by('created_at', 'id')
+        messages = PrivateMessageModel.objects.filter(sender=profile).select_related('receiver__user').order_by('timestamp')
+        data = {
+            'exported_at': timezone.now(),
+            'account': {
+                'username': name,
+                'email': user.email,
+                'date_joined': user.date_joined,
+                'last_login': user.last_login,
+                'has_password': user.has_usable_password(),
+            },
+            'profile': {
+                'level': profile.level, 'xp_percent': profile.percent, 'score': profile.score,
+                'wins': profile.wins, 'losses': profile.loss, 'games': profile.total_game,
+                'profile_image': profile.profile_image.name if profile.profile_image else None,
+            },
+            'friends': sorted(profile.friends.values_list('username', flat=True)),
+            'blocked': sorted(BlockedList.objects.filter(blocker=profile).values_list('blocked__user__username', flat=True)),
+            'matches': [
+                {'date': g.created_at, 'player1': g.player1, 'player2': g.player2, 'winner': g.winner,
+                 'score': f"{g.player1_score}-{g.player2_score}"}
+                for g in games
+            ],
+            'messages_sent': [
+                {'to': m.receiver.user.username if m.receiver else None, 'at': m.timestamp, 'text': m.content}
+                for m in messages
+            ],
+        }
+        response = Response(data)
+        response['Content-Disposition'] = f'attachment; filename="ping-pong-data-{name}.json"'
+        return response
 
 
 class DeleteUserView(APIView):
     permission_classes = [IsAuthenticated]
 
     def delete(self, request):
+        """Deletes the account and its data right away. This cannot be undone."""
         user = request.user
-        try:
+        refused = password_problem(user, request.data.get('password'))
+        if refused:
+            return refused
+        with transaction.atomic():
             user.profile.delete()
             user.delete()
-            return Response({"message": "User data deleted successfully"}, status=200)
-        except Exception as e:
-            return Response({"success": str(e)}, status=200)
+        return clear_auth_cookies(Response({"message": "Your account has been deleted."}, status=200))
 
 
 class PermanentDeleteAccountView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        """Marks the account for deletion; signing in again within 30 days can restore it."""
+        refused = password_problem(request.user, request.data.get('password'))
+        if refused:
+            return refused
         profile = UserProfile.objects.get(user=request.user)
 
         profile.is_deleted = True 

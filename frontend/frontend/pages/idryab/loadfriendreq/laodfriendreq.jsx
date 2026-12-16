@@ -1,30 +1,19 @@
 
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect } from 'react';
 import Friendreq from './friendreq';
 import { useData } from '../../../DatasContext';
 
-function LoadFriendreq() {
-    const { Notifs, setNotifications, FriendReq, setFriendReq, loadNotifications } = useData();
+import { useFriendRequests } from './useFriendRequests';
+
+function LoadFriendreq({ className = "" }) {
+    const { setNotifications, FriendReq, setFriendReq, loadNotifications } = useData();
+    const requests = useFriendRequests();
 
     useEffect(() => {
         if (loadNotifications) {
             loadNotifications();
         }
     }, []);
-
-    const requests = useMemo(() => {
-        const combined = [...(Array.isArray(Notifs) ? Notifs : [])];
-        if (FriendReq?.senderName) {
-            combined.unshift(FriendReq);
-        }
-        const seen = new Set();
-        return combined.filter((item) => {
-            const name = item?.username || item?.senderName;
-            if (!name || seen.has(name)) return false;
-            seen.add(name);
-            return true;
-        });
-    }, [Notifs, FriendReq]);
 
     const handleHandled = (username) => {
         if (setNotifications) {
@@ -36,7 +25,7 @@ function LoadFriendreq() {
     };
 
     return (
-        <div className="notifications-cont">
+        <div className={`notifications-cont ${className}`}>
             {requests.length > 0 ? (
                 requests.map((requester) => {
                     const name = requester.username || requester.senderName;

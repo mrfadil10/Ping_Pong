@@ -1,5 +1,5 @@
 .chat-section{
-    height: min(725px, calc(100vh - 48px));
+    height: min(725px, calc(100vh - 48px - var(--topbar-h, 0px)));
     width: min(1204px, 100%);
     box-sizing: border-box;
     display: flex;

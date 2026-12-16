@@ -109,6 +109,9 @@ input::placeholder, textarea::placeholder {
   min-width: 0;
 }
 
+/* Pages under the top bar fill the rest of the screen, not a whole screen. */
+.app_special:has(.topbar) { --topbar-h: 69px; }
+
 /* Reusable Dark Neon Shimmer Skeleton Loader */
 @keyframes shimmer {
   0% {
@@ -298,8 +301,7 @@ input::placeholder, textarea::placeholder {
 .lb-row:has(.lb-name:focus-visible), .lb-spot:has(.lb-spot-name:focus-visible) { outline: 2px solid var(--accent-yellow); outline-offset: 2px; }
 
 @media (pointer: coarse) {
-  .friends .users .fname,
-  .settings_all .scontent .line3 .policy { display: inline-block; padding: 10px 0; margin: -10px 0; }
+  .friends .users .fname { display: inline-block; padding: 10px 0; margin: -10px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

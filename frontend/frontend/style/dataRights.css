@@ -2,7 +2,7 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh;
+    min-height: calc(100vh - var(--topbar-h, 0px));
     width: 100%;
     padding: 24px;
     box-sizing: border-box;

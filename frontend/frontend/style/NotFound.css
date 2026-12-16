@@ -1,5 +1,5 @@
 .nf {
-    min-height: 100vh;
+    min-height: calc(100vh - var(--topbar-h, 0px));
     display: flex;
     flex-direction: column;
     align-items: center;

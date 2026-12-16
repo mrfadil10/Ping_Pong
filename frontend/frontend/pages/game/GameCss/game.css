@@ -15,7 +15,7 @@ body {
 	background: var(--bg-canvas);
 	width: 100%;
 	box-sizing: border-box;
-	min-height: 100vh;
+	min-height: calc(100vh - var(--topbar-h, 0px));
 }
 
 .sidebar {

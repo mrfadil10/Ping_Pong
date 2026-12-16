@@ -13,7 +13,7 @@ import Logout from '../pages/Logout';
 
 const navLinks = [
     { to: '/Profil', label: 'Profile', icon: profileIcon },
-    { to: '/Dashboard', label: 'Dashboard', icon: dashboardIcon },
+    { to: '/Stats', label: 'Stats', icon: dashboardIcon },
     { to: '/Chat', label: 'Chat', icon: chatIcon },
     { to: '/LeaderBoard', label: 'Leaderboard', icon: leaderboardIcon },
     { to: '/Settings', label: 'Settings', icon: settingsIcon },

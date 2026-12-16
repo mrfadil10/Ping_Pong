@@ -7,9 +7,8 @@ import 'react-toastify/dist/ReactToastify.css';
 import "../style/UserProfil.css";
 import User from "../components/User";
 import Achievement from "../components/Achievement";
-import Search from "../components/Search";
 import MatchHistory from "../components/MatchHistory";
-import BarChart from "./game/GamePages/bonus/BarChart";
+import StatsSnapshot from "../components/stats/StatsSnapshot";
 import PageSkeleton from "../components/PageSkeleton";
 
 function UserProfil() {
@@ -49,7 +48,6 @@ function UserProfil() {
     if (notFound) {
         return (
             <div className="userprofil_full">
-                <div className="Search"><Search /></div>
                 <div className="user-not-found">
                     <h2>Player "{username}" not found</h2>
                     <button type="button" onClick={() => navigate("/Profil")}>Back to Profil</button>
@@ -67,10 +65,9 @@ function UserProfil() {
             <div className="first">
                 <div className="hereee">
                     <div className="user"><User friendprofile={friendprofile} /></div>
-                    <div className="BarChart"><BarChart profile={friendprofile} /></div>
+                    <div className="BarChart"><StatsSnapshot username={friendprofile.username} me={me?.username} /></div>
                 </div>
                 <div className="AS">
-                    <div className="Search"><Search /></div>
                     <div className="Achievement"><Achievement profile={friendprofile} /></div>
                 </div>
             </div>

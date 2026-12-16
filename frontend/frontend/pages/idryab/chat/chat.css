@@ -3,7 +3,7 @@
     padding: 20px 16px;
     box-sizing: border-box;
     width: 100%;
-    min-height: 100vh;
+    min-height: calc(100vh - var(--topbar-h, 0px));
     display: flex;
     justify-content: center;
     align-items: center;
