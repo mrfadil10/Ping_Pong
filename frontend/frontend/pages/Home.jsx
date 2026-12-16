@@ -6,16 +6,10 @@ import home1 from "../assets/Homo1_1.svg";
 import home3 from "../assets/Homo2.svg";
 import Login from "../pages/Login";
 import Register from "../pages/Register";
-import { Navigate, useNavigate } from "react-router-dom"
-import { ACCESS_TOKEN, REFRESH_TOKEN } from "../constants"
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
-import axios from "axios";
 
 
 
 function Home() {
-    const navigate = useNavigate();
     const [showLogin, setShowLogin] = useState(false);
     const [showRegister, setShowRegister] = useState(false);
     
@@ -53,25 +47,7 @@ function Home() {
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, []);
-    useEffect(() => {
-        const params = new URLSearchParams(window.location.search);
-        const oauthCode = params.get("code");
-        if (oauthCode) {
-            handleIntraOAuthCallback(oauthCode);
-        }
-    }, []);
-      
-      const handleIntraOAuthCallback = async (code) => {
-        try {
-          const res = await axios.post(`https://${window.location.hostname}/api/auth/intra/`, {code});
-          localStorage.setItem(ACCESS_TOKEN, res.data.access);
-          localStorage.setItem(REFRESH_TOKEN, res.data.refresh);
-          navigate("/Profil");
-        } catch (error) {
-          toast.error("42 login failed.");
-        }
-      };
-    
+
     return (
         <div className="home_all">
             <div className="nav">

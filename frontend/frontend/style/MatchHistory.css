@@ -1,0 +1,60 @@
+/* Summary line, head-to-head record and filter above the match history list */
+.mh-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 18px;
+    margin: 0 0 12px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+.mh-bar p { margin: 0; display: flex; align-items: center; gap: 8px; }
+.mh-dot { opacity: .5; }
+.mh-w { color: var(--accent-cyan); font-weight: 700; }
+.mh-l { color: #ff6b9a; font-weight: 700; }
+.mh-sep { opacity: .6; }
+.mh-h2h {
+    padding: 4px 12px;
+    border: 1px solid rgba(252, 238, 10, .35);
+    clip-path: var(--cyber-clip-sm);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.mh-h2h .mh-w, .mh-h2h .mh-l { font-family: var(--font-sans); font-size: 15px; letter-spacing: 0; text-transform: none; }
+.mh-filter { display: flex; }
+.mh-filter button {
+    padding: 5px 12px;
+    background: none;
+    border: 1px solid rgba(0, 240, 255, .35);
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+.mh-filter button + button { border-left: none; }
+.mh-filter button[aria-checked="true"] { background: rgba(0, 240, 255, .15); color: var(--accent-cyan); }
+.mh-filter button:focus-visible, .mh-more:focus-visible { outline: 2px solid var(--accent-yellow); outline-offset: 2px; }
+.mh-more {
+    align-self: center;
+    flex: none;
+    margin: 4px 0 8px;
+    padding: 8px 18px;
+    background: none;
+    border: 1px solid rgba(0, 240, 255, .45);
+    clip-path: var(--cyber-clip-sm);
+    color: var(--accent-cyan);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+.mh-more:hover:not(:disabled) { background: rgba(0, 240, 255, .12); }
+.mh-more:disabled { opacity: .5; cursor: default; }
+.mh-error { margin: 0; text-align: center; color: #ff6b9a; font-size: 13px; }

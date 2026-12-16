@@ -3,12 +3,11 @@ import api from "../../../../api";
 import { Link } from "react-router-dom";
 import Logout from "../../../Logout";
 import { Navigate, useNavigate } from "react-router-dom"
-import { ToastContainer, toast } from 'react-toastify';
+import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import "../../../../style/Dashboard.css"
 import Search from "../../../../components/Search";
 import User from "../../../../components/User";
-import Chistory from "../../../../components/Chistory";
 import Achievement from "../../../../components/Achievement";
 
 import DonutChart from './DonutChart';
@@ -99,7 +98,6 @@ function Dashboard() {
                 </div>
                 
             </div> 
-            <ToastContainer />
         </div>    
     );
 }

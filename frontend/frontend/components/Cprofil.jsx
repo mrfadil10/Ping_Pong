@@ -107,9 +107,11 @@ function Cprofil({ profile }) {
                 </div>
             </div>
 
-            <div className="options">
+            <div className="options" role="tablist" aria-label="Friends">
                 <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === "friends"}
                     className={activeTab === "friends" ? "tab-active" : ""}
                     onClick={() => setActiveTab("friends")}
                 >
@@ -117,6 +119,8 @@ function Cprofil({ profile }) {
                 </button>
                 <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === "requests"}
                     className={activeTab === "requests" ? "tab-active" : ""}
                     onClick={() => setActiveTab("requests")}
                 >
@@ -124,6 +128,8 @@ function Cprofil({ profile }) {
                 </button>
                 <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === "blocked"}
                     className={activeTab === "blocked" ? "tab-active" : ""}
                     onClick={() => setActiveTab("blocked")}
                 >

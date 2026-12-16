@@ -76,8 +76,8 @@ function FriendReq({ friendusername, onHandled }) {
                 </h1>
             </div>
             <div className="option">
-                <div onClick={handleAddFriend}><h1 className="remove">{busy ? "..." : "Accept"}</h1></div>
-                <div onClick={handleRejectFriend}><h1 className="request">Reject</h1></div>
+                <button type="button" className="friend-btn is-primary" onClick={handleAddFriend} disabled={busy}>{busy ? "…" : "Accept"}</button>
+                <button type="button" className="friend-btn is-danger" onClick={handleRejectFriend} disabled={busy}>Reject</button>
             </div>
         </div>
     );

@@ -3,20 +3,24 @@ import axios from "axios";
 import api from "../api"
 import { Navigate, useNavigate } from "react-router-dom"
 import "../style/Login.css"
-import { ACCESS_TOKEN, REFRESH_TOKEN } from "../constants"
+import { markSignedIn } from "../auth"
 import LoadingIndicator from "../components/LoadingIndicator"
-import { ToastContainer, toast } from 'react-toastify';
+import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Register from "../pages/Register"
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 
 
+// 429 from the login rate limits: say how long to wait instead of "wrong password".
+function tooManyAttempts(error) {
+  if (error?.response?.status !== 429) return null;
+  const wait = Number(error.response.headers?.["retry-after"]);
+  return `Too many attempts. Try again in ${Number.isFinite(wait) && wait > 0 ? `${Math.ceil(wait)} seconds` : "a minute"}.`;
+}
+
 function Login() {
   
-  const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI;
-  const CLIENT_ID = import.meta.env.VITE_CLIENT_ID;
-  const STATE = import.meta.env.VITE_STATE;
-  const VITE_GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 
   const [username, setUsername] = useState("")
@@ -64,7 +68,7 @@ function Login() {
         toast.info(`Dev 2FA code: ${res.data.dev_code}`);
       }
     } catch (error) {
-      toast.error("Username or Password incorrect. Please try again.");
+      toast.error(tooManyAttempts(error) || "Username or Password incorrect. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -84,39 +88,32 @@ function Login() {
     }
   };
 
+  // The Google button hands us an ID token; the server checks it and sets the session cookies.
   const handleGoogleLoginSuccess = async (response) => {
     try {
-      const result = await api.post(`https://${window.location.hostname}/api/auth/google/`, {
+      await api.post(`https://${window.location.hostname}/api/auth/google/`, {
         id_token: response.credential,
       });
-      localStorage.setItem(ACCESS_TOKEN, result.data.access);
-      localStorage.setItem(REFRESH_TOKEN, result.data.refresh);
-      navigate('/Profil'); // Rediriger après une connexion réussie
+      markSignedIn();
+      navigate('/Profil');
     } catch (error) {
-      toast.error('Login failed:', error);
+      toast.error(tooManyAttempts(error) || error?.response?.data?.error || "Google sign-in failed. Please try again.");
     }
   };
 
     const verifyCode = () => {
       axios.post(`https://${window.location.hostname}/api/verify_code/`, { username, code })
           .then(response => {
-              localStorage.setItem(ACCESS_TOKEN, response.data.access);
-              localStorage.setItem(REFRESH_TOKEN, response.data.refresh);
+              markSignedIn(); // the session cookies were set by the response
               toast.success("Login success!");
               navigate("/Profil")
           })
           .catch(error => {
-              toast.error("Invalid or expired code");
+              toast.error(tooManyAttempts(error) || "Invalid or expired code");
           });
   };
 
-  const handleIntraLoginClick = () => {
-    const authUrl = `https://api.intra.42.fr/oauth/authorize?client_id=${CLIENT_ID}&redirect_uri=${REDIRECT_URI}&response_type=code&state=${STATE}`;
-    window.location.href = authUrl;
-  };
-
   return (
-    // <GoogleOAuthProvider clientId={VITE_GOOGLE_CLIENT_ID}>
     <div>
       <div>
         {showLogin && (
@@ -166,17 +163,26 @@ function Login() {
                       </h4>
                     </div>
                     <div>
-                    <h4><button className="intra" onClick={handleIntraLoginClick}><h3>42 login intra</h3></button></h4> <br />
-                      {/* <GoogleLogin
-                        onSuccess={handleGoogleLoginSuccess}
-                        onError={() => toast.error("Google login failed. Please try again.")}
-                      /> */}
+                    {GOOGLE_CLIENT_ID && (
+                      <div className="google-signin">
+                        <span className="google-signin__or">or</span>
+                        <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+                          <GoogleLogin
+                            onSuccess={handleGoogleLoginSuccess}
+                            onError={() => toast.error("Google sign-in failed. Please try again.")}
+                            theme="filled_black"
+                            text="continue_with"
+                            shape="rectangular"
+                            width="320"
+                          />
+                        </GoogleOAuthProvider>
+                      </div>
+                    )}
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-            <ToastContainer />
           </div>
         )}
         {showRegister && (
@@ -204,7 +210,6 @@ function Login() {
           </div>
             )}
     </div>
-    // </GoogleOAuthProvider>
   );
 }
 

@@ -12,8 +12,7 @@ const Header = ({ profilePicture, name }) => {
         className="profile-picture"
       />
       <div className="header-info">
-        <h3 className="header-name">Comms</h3>
-        <span className="header-tag">LIVE LINK</span>
+        <h3 className="header-name">Messages</h3>
       </div>
     </div>
   );

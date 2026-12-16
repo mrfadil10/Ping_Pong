@@ -1,16 +1,18 @@
 from django.contrib import admin
 from django.urls import path, include
-from pages.views import CheckBlockedList, GetBlockList, RejectFriend, FriendReqState, UnBlockFriend, BlockFriend, Notificationzzzz, allFriendzzzz, Friendzzzz, CreateUserView, UserProfileView, AddFriendView, ListFriendsView, RemoveFriendView, FriendProfileView, LogoutView, UserSettingsView, SearchUserView, LeaderboardView, AnonymizeDataView, UserInfoView, DeleteUserView, PermanentDeleteAccountView, PermanentDeleteAccountView, RestoreAccountView, UserIsDeletedView, GoogleLoginView, LoadMessagesView, SearchFriends, PasswordLoginView, VerifyCodeView, GameResultView, IntraLoginView
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from pages.views import CheckBlockedList, GetBlockList, RejectFriend, FriendReqState, UnBlockFriend, BlockFriend, Notificationzzzz, allFriendzzzz, Friendzzzz, CreateUserView, UserProfileView, AddFriendView, ListFriendsView, RemoveFriendView, FriendProfileView, LogoutView, UserSettingsView, SearchUserView, LeaderboardView, AnonymizeDataView, UserInfoView, DeleteUserView, PermanentDeleteAccountView, PermanentDeleteAccountView, RestoreAccountView, UserIsDeletedView, GoogleLoginView, LoadMessagesView, SearchFriends, PasswordLoginView, VerifyCodeView, GameResultView
+from pages.auth_cookies import CookieTokenRefreshView
 from django.conf.urls.static import static
+from django.urls import re_path
+from django.views.static import serve
 from django.conf import settings
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path("api/user/register/", CreateUserView.as_view(), name="register"),
     path("api/token/", PasswordLoginView.as_view(), name="get_token"),
-    path("api/token/refresh/", TokenRefreshView.as_view(), name="refresh"),
-    path("api/token/refresh", TokenRefreshView.as_view(), name="refresh_no_slash"),
+    path("api/token/refresh/", CookieTokenRefreshView.as_view(), name="refresh"),
+    path("api/token/refresh", CookieTokenRefreshView.as_view(), name="refresh_no_slash"),
     path("api-auth/", include("rest_framework.urls")),
     path("api/", include("pages.urls")),
     path('api/user/profile/', UserProfileView.as_view(), name='user-profile'),
@@ -29,7 +31,6 @@ urlpatterns = [
     path('api/user/restore/', RestoreAccountView.as_view(), name='restore-account'),
     path('api/user/is_deleted/', UserIsDeletedView.as_view(), name='user-status'),
     path('api/auth/google/', GoogleLoginView.as_view(), name='google-login'),
-    path('api/auth/intra/', IntraLoginView.as_view(), name='intra_login'),  
     path('accounts/', include('allauth.urls')),
     path('api/verify_code/', VerifyCodeView.as_view(), name='verify_code'),
     path('api/gameresults/', GameResultView.as_view(), name='gameresult-list'),
@@ -46,4 +47,11 @@ urlpatterns = [
     path('api/block_list/', GetBlockList.as_view(), name='blocklist'),
     path('api/searchusers/<str:friendUsername>/', SearchFriends.as_view(), name='searchusers'),
     
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+]
+
+# Uploaded avatars. static() only works with DEBUG on, so with DEBUG off Django
+# serves /media/ itself (nginx forwards /media/ here). Fine at this project's scale.
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+else:
+    urlpatterns += [re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT})]

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react"
 import api from "../api"
 import { Navigate, useNavigate } from "react-router-dom"
-import { ToastContainer, toast } from 'react-toastify';
+import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import "../style/RestoreAccount.css"
 import DashUser from "../components/DashUser";
@@ -45,7 +45,7 @@ function RestoreAccount()
             .then((res) => {
                 setProfile(res.data);
             })
-            .catch((err) => toast.error(err));
+            .catch(() => toast.error("Couldn't load your profile."));
     };
 
     if (!profile) {
@@ -76,7 +76,6 @@ function RestoreAccount()
             </div>
             
           </div>
-            <ToastContainer />
         </div>
       </div>
     );

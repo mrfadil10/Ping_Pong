@@ -45,17 +45,36 @@ ALLOWED_HOSTS = [
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "pages.authentication.CookieJWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    # nginx is the only proxy in front of Django, so the client IP is the last
+    # X-Forwarded-For entry it adds. Used by the login rate limits below.
+    "NUM_PROXIES": 1,
+    "DEFAULT_THROTTLE_RATES": {
+        "login_ip": "10/min",
+        "login_user": "5/min",
+        "verify_ip": "20/min",
+        "verify_user": "10/min",
+    },
+}
+
+# Shared cache (rate-limit counters) in the Redis service that Channels already uses.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": "redis://redis:6379/1",
+    }
 }
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
-    "REFRESH_TOKEN_LIFETIME": timedelta(minutes=30),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
     'AUTH_HEADER_TYPES': ('Bearer',),
+    # Each refresh returns a new refresh token and blacklists the old one.
+    'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
 }
 
@@ -241,8 +260,8 @@ AUTHENTICATION_BACKENDS = (
     'allauth.account.auth_backends.AuthenticationBackend',
 )
 
-SOCIAL_AUTH_GOOGLE_CLIENT_ID = os.getenv("VITE_GOOGLE_CLIENT_ID")
-SOCIAL_AUTH_GOOGLE_SECRET = os.getenv("VITE_GOOGLE_CLIENT_SECRET")
+# Sign in with Google uses only the public client ID (VITE_GOOGLE_CLIENT_ID, read in
+# pages/google_auth.py) to check ID tokens; no client secret is needed.
 
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'

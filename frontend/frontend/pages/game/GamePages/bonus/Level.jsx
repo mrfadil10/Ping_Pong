@@ -10,7 +10,7 @@ function Level({ profile, isSelf: isSelfProp = false }) {
     }
 
     const percentValue = Math.min(100, Math.max(0, Number(profile.percent) || 0));
-    // Presence comes from the chat socket's online list; the DB is_online flag is never updated.
+    // Live presence from the chat socket (the server also keeps is_online in sync).
     let onlineUsers = [];
     try { onlineUsers = JSON.parse(localStorage.getItem("online_users") || "[]") || []; } catch { onlineUsers = []; }
     const isSelf = isSelfProp || Boolean(currentUser?.username && currentUser.username === profile.username);

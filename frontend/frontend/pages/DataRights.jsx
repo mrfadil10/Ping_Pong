@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import api from "../api";
 import { useNavigate, Link } from "react-router-dom";
 import "../style/dataRights.css";
-import { ToastContainer, toast } from 'react-toastify';
+import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import shieldIcon from "../assets/account-shield.png";
 
@@ -151,7 +151,6 @@ const DataRights = () => {
                     <p>We reserve the right to modify this privacy policy at any time. Changes will be posted on this page, and we will notify you by email if significant changes are made.</p>
                 </div>
             </div>
-            <ToastContainer />
         </div>
     );
 };

@@ -1,0 +1,19 @@
+# Production overrides:  make prod   (docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build)
+# - the frontend is a static build served by nginx, not the Vite dev server
+# - Django runs with DEBUG off (DJANGO_SECRET_KEY must be set in .env)
+# - only the WAF (443/80) is published; the frontend container is not reachable directly
+services:
+  react:
+    build:
+      context: frontend
+      target: prod
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    image: react-image-prod
+    command: ["nginx", "-g", "daemon off;"]
+    ports: !reset []
+    volumes: !reset []
+
+  registration:
+    environment:
+      DJANGO_DEBUG: "False"

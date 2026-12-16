@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { announceNewBadges } from "./components/badgeToasts";
 import api from "./api";
-import { ACCESS_TOKEN } from "./constants";
 import useWebSocket, { ReadyState } from "react-use-websocket";
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -26,6 +26,7 @@ export const DatasProvider = ({ children }) => {
       res.data.is_online = true;
       localStorage.setItem('user', JSON.stringify(res.data));
       setUser(res.data);
+      announceNewBadges(res.data);
     } catch (err) {
       toast.error(err?.response?.data?.detail || err?.message || "Failed to load profile");
     }
@@ -68,10 +69,9 @@ export const DatasProvider = ({ children }) => {
   const [datas, setDatas] = useState([]);
   const [FriendReq, setFriendReq] = useState(null);
   const [InviteGame, setInviteGame] = useState(null);
-  const accessToken = localStorage.getItem(ACCESS_TOKEN);
-  const wsUrl =
-    user?.username && accessToken
-      ? `wss://${window.location.hostname}/api/ws/prvchat/${user.username}/?token=${encodeURIComponent(accessToken)}`
+  // The socket is authenticated by the session cookie the browser sends with it.
+  const wsUrl = user?.username
+      ? `wss://${window.location.hostname}/api/ws/prvchat/${user.username}/`
       : null;
 
   const { sendJsonMessage, getWebSocket } = useWebSocket(wsUrl, {

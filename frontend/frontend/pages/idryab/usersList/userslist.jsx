@@ -249,10 +249,10 @@ useEffect(() =>{
     ) : (     
       <div className='no-conv'>
         <div className="no-conv-radar">
-          <img src={chats} alt="Comms standby" className="prfpicture" />
+          <img src={chats} alt="" className="prfpicture" />
         </div>
-        <h3 className="no-conv-title">Comms Standby</h3>
-        <p className="no-conv-subtitle">Select an active thread or search a friend to open an encrypted channel.</p>
+        <h3 className="no-conv-title">No conversation open</h3>
+        <p className="no-conv-subtitle">Pick a conversation on the left, or search for a friend to start chatting.</p>
       </div> 
       )}
     </div>

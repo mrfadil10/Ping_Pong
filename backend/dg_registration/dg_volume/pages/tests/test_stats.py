@@ -1,0 +1,109 @@
+from io import StringIO
+from unittest import mock
+
+from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.test import TestCase
+from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
+
+from pages.models import GameResult, UserProfile
+from pages.stats import apply_result, empty_stats, record_match
+from .helpers import PASSWORD, access_cookie, isolated, make_user
+
+
+def profile(name):
+    return UserProfile.objects.get(user__username=name)
+
+
+class ApplyResultTests(TestCase):
+    def test_win_then_loss(self):
+        s = apply_result(empty_stats(), True, 5, 3)
+        self.assertEqual((s['wins'], s['loss'], s['score'], s['percent'], s['consecutive_wins']), (1, 0, 5, 35, 1))
+        s = apply_result(s, False, 2, 5)
+        self.assertEqual((s['wins'], s['loss'], s['score'], s['consecutive_wins'], s['max_consecutive_wins']), (1, 1, 2, 0, 1))
+        self.assertEqual(s['score_table'], [5, 2])
+        self.assertEqual(s['total_game'], 2)
+
+    def test_score_never_negative_and_levels_up(self):
+        s = apply_result(empty_stats(), False, 0, 9)
+        self.assertEqual(s['score'], 0)
+        for _ in range(3):
+            s = apply_result(s, True, 5, 0)
+        self.assertEqual((s['level'], s['percent']), (1, 7))   # 12+35+35+35 crosses 100
+
+
+@isolated
+class RecordMatchTests(TestCase):
+    def setUp(self):
+        make_user("ann")
+        make_user("ben")
+
+    def test_counters_match_history(self):
+        record_match("ann", "ben", "ann", 5, 3, 0, 0)
+        record_match("ben", "ann", "ben", 5, 1, 0, 0)
+        record_match("ann", "ben", "ann", 5, 4, 0, 0)
+        ann, ben = profile("ann"), profile("ben")
+        self.assertEqual((ann.total_game, ann.wins, ann.loss), (3, 2, 1))
+        self.assertEqual((ben.total_game, ben.wins, ben.loss), (3, 1, 2))
+        self.assertEqual(ann.games.count(), 3)
+        before = {f: getattr(ann, f) for f in ('level', 'percent', 'score', 'score_table', 'max_consecutive_wins')}
+        call_command('rebuild_stats', 'ann', stdout=StringIO())
+        ann.refresh_from_db()
+        self.assertEqual({f: getattr(ann, f) for f in before}, before)
+
+    def test_all_or_nothing(self):
+        with mock.patch('pages.stats.apply_result', side_effect=RuntimeError):
+            with self.assertRaises(RuntimeError):
+                record_match("ann", "ben", "ann", 5, 3, 0, 0)
+        self.assertEqual(GameResult.objects.count(), 0)
+        self.assertEqual(profile("ann").total_game, 0)
+
+    def test_rebuild_fixes_drift(self):
+        GameResult.objects.create(player1="ann", player2="ben", winner="ann", player1_score=5, player2_score=0,
+                                  player1_fit=0, player2_fit=0)
+        UserProfile.objects.filter(user__username="ann").update(wins=9, total_game=9)
+        call_command('rebuild_stats', stdout=StringIO())
+        ann = profile("ann")
+        self.assertEqual((ann.total_game, ann.wins, ann.loss, ann.score), (1, 1, 0, 5))
+
+
+@isolated
+class SettingsTests(TestCase):
+    def setUp(self):
+        self.ann = make_user("ann")
+        make_user("ben")
+        self.client.cookies["access_token"] = access_cookie(self.ann).split("=", 1)[1]
+        record_match("ann", "ben", "ann", 5, 3, 0, 0)
+
+    def put(self, **data):
+        return self.client.put("/api/user/settings/", encode_multipart(BOUNDARY, data),
+                               content_type=MULTIPART_CONTENT)
+
+    def test_rename_keeps_history(self):
+        self.assertEqual(self.put(username="annie").status_code, 200)
+        self.assertEqual(GameResult.objects.get().player1, "annie")
+        self.assertEqual(GameResult.objects.get().winner, "annie")
+        res = self.client.get("/api/gameresults/", {"username": "annie"})
+        self.assertEqual((res.json()["total"], res.json()["wins"]), (1, 1))
+
+    def test_rename_rejects_taken_or_bad_names(self):
+        self.assertEqual(self.put(username="BEN").status_code, 400)
+        self.assertEqual(self.put(username="a b").status_code, 400)
+        self.assertEqual(self.put(username="x" * 16).status_code, 400)
+        self.assertEqual(User.objects.get(pk=self.ann.pk).username, "ann")
+
+    def test_password_change_needs_current_password(self):
+        self.assertEqual(self.put(password="wrong", new_password="Another-pass-987!").status_code, 400)
+        self.assertEqual(self.put(password=PASSWORD, new_password="short").status_code, 400)
+        self.assertEqual(self.put(password=PASSWORD, new_password="Another-pass-987!").status_code, 200)
+        self.assertTrue(User.objects.get(pk=self.ann.pk).check_password("Another-pass-987!"))
+
+    def test_anonymize_twice_and_no_known_password(self):
+        self.assertEqual(self.client.post("/api/user/anonymize-data/").status_code, 200)
+        ben = make_user("ben2")
+        self.client.cookies["access_token"] = access_cookie(ben).split("=", 1)[1]
+        self.assertEqual(self.client.post("/api/user/anonymize-data/").status_code, 200)
+        ann = User.objects.get(pk=self.ann.pk)
+        self.assertEqual(ann.username, f"anonymized_{ann.pk}")
+        self.assertFalse(ann.has_usable_password())
+        self.assertEqual(GameResult.objects.get().player1, ann.username)

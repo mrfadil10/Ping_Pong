@@ -3,7 +3,7 @@ import { Search, X } from 'lucide-react';
 import './popup.css';
 import '../GamePages/game';
 import api from "../../../api";
-import { ToastContainer, toast } from 'react-toastify';
+import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 
 
@@ -39,9 +39,9 @@ const FriendsList = ({ isOpen, onClose }) => {
 
 
 
-	if (!isOpen) return null;
-    //Game
+    // Hooks must run on every render, before the early return.
     const navigate = useNavigate();
+	if (!isOpen) return null;
     const iviteToGame = (friendusername) => {
       navigate('/randomlyGame', {state: {sender: user.username, receiver: friendusername}});
     };
@@ -104,7 +104,6 @@ const FriendsList = ({ isOpen, onClose }) => {
 			<button className="action-button continue">Continue</button>
 		  </div>
 		</div>
-		<ToastContainer />
 	  </div>
 	);
   };

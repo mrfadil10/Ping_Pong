@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import "./App.css";
-import Register from "./pages/Register";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import Login from "./pages/Login";
 import Profil from "./pages/Profil";
 import Home from "./pages/Home";
@@ -19,18 +20,13 @@ import Notification from "./components/Notification";
 import Game_Pages from './pages/game/GamePages/firstPage';
 import Locale_Game from './pages/game/GamePages/localeGame';
 import Solo_Game from './pages/game/GamePages/soloGame';
-import Randomly_Game from './pages/game/GamePages/copyRa';
+import Online_Game from './pages/game/GamePages/onlineGame';
 import Show from './pages/game/GamePages/tournament/show';
 import TournamentSetup from './pages/game/GamePages/tournament/TournamentSetup';
 import Tournament from './pages/game/GamePages/tournament/tournament';
 import Statistics from './pages/game/GamePages/bonus/statistics';
 import GameInvite from "./pages/idryab/GameInvite/gameInvite";
 // Game
-
-function RegisterAndLogout() {
-  localStorage.clear();
-  return <Register />;
-}
 
 //import DatasContext
 import { DatasProvider } from './DatasContext'
@@ -41,8 +37,11 @@ function App() {
     <div className="app_special">
       <DatasProvider>
 
-        <BrowserRouter>
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <div>
+        {/* The only toast container: pages just call toast(). It is fixed-positioned, and kept
+            out of the last slot of .app_special, which the page content fills. */}
+        <ToastContainer theme="dark" newestOnTop limit={4} />
 
         <ProtectedRoute redirect={false}>
 
@@ -70,7 +69,7 @@ function App() {
             {/* Game */}
             <Route path="/localeGame" element={<ProtectedRoute><Locale_Game /></ProtectedRoute>} />
             <Route path="/soloGame" element={<ProtectedRoute><Solo_Game /></ProtectedRoute>} />
-            <Route path="/randomlyGame" element={<ProtectedRoute><Randomly_Game /></ProtectedRoute>} />
+            <Route path="/randomlyGame" element={<ProtectedRoute><Online_Game /></ProtectedRoute>} />
             <Route path="/game" element={<ProtectedRoute><Game_Pages /></ProtectedRoute>} />
             {/* Game Tournament */}
             <Route path="/tournamentSetup" element={<ProtectedRoute><TournamentSetup /></ProtectedRoute>} />
@@ -81,7 +80,6 @@ function App() {
           </Routes>
         </div>
         </BrowserRouter>
-
       </DatasProvider>
     </div>
   );

@@ -1,10 +1,16 @@
-.PHONY: all up down logs wipe fclean
+.PHONY: all up down logs wipe fclean prod test
 
 all:
 	docker compose up --build
 
 up:
 	docker compose up -d --build
+
+prod:
+	docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+
+test:
+	docker compose exec registration python manage.py test pages --noinput
 
 down:
 	docker compose down

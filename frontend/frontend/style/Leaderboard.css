@@ -58,8 +58,8 @@
     padding: 1px 7px;
     border: 1px solid var(--accent-yellow);
     color: var(--accent-yellow);
-    font-family: var(--font-display);
-    font-size: 9.5px;
+    font-family: var(--font-sans);
+    font-size: 13px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
 }
@@ -128,7 +128,8 @@
 .lb-spot-name:hover{ color: var(--tier); }
 .lb-spot-score{ color: var(--text-secondary); font-size: 15px; }
 .lb-spot-score strong{
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     font-size: 24px;
     color: var(--tier);
     text-shadow: 0 0 12px var(--tier-glow);
@@ -190,14 +191,15 @@
     background: none;
     border: 0;
     border-left: 3px solid transparent;
-    font-family: var(--font-display);
-    font-size: 11px;
+    font-family: var(--font-sans);
+    font-size: 13px;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--text-secondary);
 }
 .lb-rank{
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     font-size: 15px;
     color: var(--text-secondary);
 }
@@ -232,7 +234,8 @@
 .lb-rate-bar span{ display: block; height: 100%; background: var(--accent-cyan); box-shadow: 0 0 8px rgba(0, 240, 255, 0.6); }
 .lb-col-score{
     text-align: right;
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     font-weight: 700;
     color: var(--accent-cyan);
 }
@@ -285,6 +288,6 @@
 @media (prefers-reduced-motion: reduce) { .lb-spinner { animation-duration: 2.4s; } }
 .lb-retry {
     margin-top: 6px; padding: 8px 18px; border: 1px solid var(--accent-cyan); background: var(--surface-tint);
-    color: var(--accent-cyan); font-family: var(--font-display); font-size: 12px; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--accent-cyan); font-family: var(--font-sans); font-size: 14px; letter-spacing: .1em; text-transform: uppercase;
 }
 .lb-retry:hover { background: var(--surface-tint-hover); }

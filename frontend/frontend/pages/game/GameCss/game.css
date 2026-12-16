@@ -216,7 +216,7 @@ body {
 	right: -15px;
 	width: 20px;
 	height: 50px;
-	background-image: url('src/assets/add_tour.svg');
+	background-image: url('../../../assets/add_tour.svg');
 	background-size: contain;
 	background-repeat: no-repeat;
 	transition: 0.5s;
@@ -437,7 +437,7 @@ body {
 .gs-title { margin: 0; font-family: var(--font-display); font-size: clamp(20px, 3vw, 28px); letter-spacing: .08em; text-transform: uppercase; color: var(--text-primary); }
 .gs-sub { margin: 6px 0 0; color: var(--text-secondary); font-size: 15px; }
 .gs-section { display: flex; flex-direction: column; gap: 10px; }
-.gs-label { margin: 0; font-family: var(--font-display); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-yellow); }
+.gs-label { margin: 0; font-family: var(--font-sans); font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-yellow); }
 
 .gs-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .gs-mode, .gs-table, .gs-goal {

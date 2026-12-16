@@ -1,10 +1,22 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useMuted } from "../sound";
 import "./MatchHud.css";
 
 // Slim bar above the table: goal target, who uses which keys, and a way out.
 // controls: [{ who: "Player 1", keys: ["W", "S"] }, ...]
 export default function MatchHud({ goal, controls = [], leave = true, confirmLeave = null }) {
     const navigate = useNavigate();
+    const [muted, toggleMuted] = useMuted();
+
+    // M toggles sound during a match.
+    useEffect(() => {
+        const onKey = (e) => {
+            if (e.key.toLowerCase() === "m" && !e.repeat && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "")) toggleMuted();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [toggleMuted]);
 
     const handleLeave = () => {
         if (confirmLeave && !window.confirm(confirmLeave)) return;
@@ -26,11 +38,18 @@ export default function MatchHud({ goal, controls = [], leave = true, confirmLea
                     </li>
                 ))}
             </ul>
-            {leave ? (
-                <button type="button" className="match-hud__leave" onClick={handleLeave}>
-                    Leave match
+            <div className="match-hud__actions">
+                <button type="button" className="match-hud__sound" onClick={toggleMuted} aria-pressed={muted}
+                    aria-label={muted ? "Sound off. Press to turn on (M)" : "Sound on. Press to mute (M)"}
+                    title={muted ? "Sound off (M)" : "Sound on (M)"}>
+                    {muted ? "🔇" : "🔊"}
                 </button>
-            ) : <span />}
+                {leave && (
+                    <button type="button" className="match-hud__leave" onClick={handleLeave}>
+                        Leave match
+                    </button>
+                )}
+            </div>
         </div>
     );
 }

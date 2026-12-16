@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import api from "../api";
-import { ToastContainer, toast } from 'react-toastify';
+import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import "../style/Leaderboard.css";
 import Avatar from "../components/Avatar";
@@ -157,7 +157,6 @@ function LBoard() {
                         })}
                     </div>
                 )}
-                <ToastContainer />
             </div>
         </div>
     );

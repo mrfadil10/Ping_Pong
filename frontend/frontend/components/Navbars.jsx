@@ -14,7 +14,6 @@ import Logout from '../pages/Logout';
 const navLinks = [
     { to: '/Profil', label: 'Profile', icon: profileIcon },
     { to: '/Dashboard', label: 'Dashboard', icon: dashboardIcon },
-    { to: '/game', label: 'Game', icon: gameIcon },
     { to: '/Chat', label: 'Chat', icon: chatIcon },
     { to: '/LeaderBoard', label: 'Leaderboard', icon: leaderboardIcon },
     { to: '/Settings', label: 'Settings', icon: settingsIcon },
@@ -47,7 +46,9 @@ function Navbars() {
         };
     }, [mobileOpen]);
 
-    const currentRoute = navLinks.find((item) => location.pathname.startsWith(item.to));
+    const PLAY = { to: '/game', label: 'Play', icon: gameIcon };
+    const onGameMenu = location.pathname.startsWith(PLAY.to);
+    const currentRoute = [PLAY, ...navLinks].find((item) => location.pathname.startsWith(item.to));
     const EXTRA_TITLES = [
         ['/friend_profile', 'Player'], ['/DataRights', 'Privacy'], ['/PrivacyPolicy', 'Privacy'],
         ['/RestoreAccount', 'Restore account'], ['/tournament', 'Tournament'], ['/show', 'Tournament'],
@@ -62,6 +63,13 @@ function Navbars() {
                     <img className="mobile-logo" src={Logo} alt="Ping Pong Logo" />
                     <span className="nav-mobile-title">{currentRoute ? currentRoute.label : (extraTitle || 'Ping Pong')}</span>
                 </div>
+                <div className="nav-mobile-actions">
+                {!onGameMenu && (
+                    <NavLink to={PLAY.to} className="nav-play nav-play--compact" aria-label="Play">
+                        <span className="nav-play-tri" aria-hidden="true" />
+                        Play
+                    </NavLink>
+                )}
                 <button
                     type="button"
                     className={`nav-toggle-btn${mobileOpen ? ' is-open' : ''}`}
@@ -73,6 +81,7 @@ function Navbars() {
                     <span></span>
                     <span></span>
                 </button>
+                </div>
             </div>
 
             <div className="nav-drawer">
@@ -81,6 +90,15 @@ function Navbars() {
                         <img className="logo" src={Logo} alt="Ping Pong Logo" />
                         <div className="ligne"></div>
                     </div>
+
+                    <NavLink
+                        to={PLAY.to}
+                        className={({ isActive }) => `nav-play${isActive ? ' is-active' : ''}`}
+                        onClick={() => setMobileOpen(false)}
+                    >
+                        <span className="nav-play-tri" aria-hidden="true" />
+                        Play
+                    </NavLink>
 
                     <div className="vcontent">
                         {navLinks.map(({ to, label, icon }) => (

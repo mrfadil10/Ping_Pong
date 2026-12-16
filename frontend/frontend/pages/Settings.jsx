@@ -2,11 +2,12 @@ import React, { useState, useEffect } from "react";
 import api from "../api";
 import { Link } from "react-router-dom";
 import { Navigate, useNavigate } from "react-router-dom";
-import { ToastContainer, toast } from 'react-toastify';
+import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import "../style/Settings.css";
 import PageSkeleton from "../components/PageSkeleton";
 import Avatar from "../components/Avatar";
+import { useData } from "../DatasContext";
 
 function Settings() {
     const [username, setUsername] = useState("");
@@ -20,6 +21,7 @@ function Settings() {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const [profile, setProfile] = useState(null);
+    const { setUser } = useData();
 
     const handleUpdate = () => {
         if (newPassword !== confirmNewPassword) {
@@ -43,6 +45,7 @@ function Settings() {
         })
             .then((res) => {
                 toast.success("Profile updated successfully");
+                getUserProfile(true);
                 setUsername("");
                 setPassword("");
                 setEmail("");
@@ -51,8 +54,8 @@ function Settings() {
                 setProfileImage(null);
             })
             .catch((err) => {
-                // console.error(err);
-                toast.error("Error updating profile");
+                const msg = err?.response?.data?.error;
+                toast.error(typeof msg === "string" ? msg : "Couldn't update your profile. Try again.");
             });
     };
 
@@ -132,11 +135,16 @@ function Settings() {
         getUserProfile();
     }, []);
 
-    const getUserProfile = () => {
+    const getUserProfile = (shareWithApp = false) => {
         api
             .get(`https://${window.location.hostname}/api/user/profile/`)
             .then((res) => {
                 setProfile(res.data);
+                if (shareWithApp) {
+                    const fresh = { ...res.data, is_online: true };
+                    localStorage.setItem("user", JSON.stringify(fresh));
+                    setUser(fresh);
+                }
             })
             .catch((err) => toast.error(err?.response?.data?.detail || err?.message || "Failed to load profile"));
     };
@@ -261,7 +269,6 @@ function Settings() {
                         <div className="line"></div>
                     </div>
                 </div>
-                <ToastContainer />
             </div>
         </div>
     );

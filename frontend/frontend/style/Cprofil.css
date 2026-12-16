@@ -50,7 +50,7 @@
 }
 
 .profil_alls .profil .block_img .on .online{
-    background-color: #00FF47;
+    background-color: #22c55e;
     width: 8px;
     height: 8px;
     border-radius: 100px;
@@ -58,7 +58,7 @@
     animation: pulseHalo 2.2s infinite;
 }
 .profil_alls .profil .block_img .on .offline{
-    background-color: #FF1F00;
+    background-color: #6b7280;
     width: 8px;
     height: 8px;
     border-radius: 100px;

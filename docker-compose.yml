@@ -4,7 +4,9 @@ services:
 #------------------------ Frontend -------------------------#
 
   react:
-    build: frontend
+    build:
+      context: frontend
+      target: dev
     image: react-image
     container_name: react-container
     ports:
@@ -13,7 +15,7 @@ services:
       - react-volume:/home/frontend/src
       - ./frontend/package.json:/home/frontend/package.json
       - ./frontend/vite.config.js:/home/frontend/vite.config.js
-    command: bash -c "npm run dev -- --host 0.0.0.0 --port 5173"
+      - ./frontend/index.html:/home/frontend/index.html
     restart: always
     networks:
       - mynetworks
@@ -56,7 +58,7 @@ services:
     volumes:
       - dg_registration-volume:/home/env/backend
       - ./backend/dg_registration/ssl:/home/env/backend/ssl
-    command: bash -c "python3 manage.py makemigrations && python3 manage.py migrate && daphne -e ssl:8000:privateKey=ssl/key.pem:certKey=ssl/cert.pem backend.asgi:application"
+    command: bash -c "python3 manage.py makemigrations && python3 manage.py migrate && python3 manage.py reset_presence && daphne -e ssl:8000:privateKey=ssl/key.pem:certKey=ssl/cert.pem backend.asgi:application"
     depends_on:
       pg_registration:
         condition: service_healthy

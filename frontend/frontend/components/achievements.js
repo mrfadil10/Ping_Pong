@@ -8,24 +8,26 @@ import elite2 from "../assets/badges/elite-2.svg";
 import elite1 from "../assets/badges/elite-1.svg";
 import champion from "../assets/badges/champion.svg";
 
-// In unlock order. The backend sets `achievements` to 1 on the first win and
-// adds one each time an even level is reached, so badge N needs achievements >= N.
+// Each badge is earned from the player's wins and level, matching the backend's
+// achievements_for() rule, so a badge never disappears once earned.
+const byLevel = (n) => (p) => Number(p?.level) >= n;
+
 export const ACHIEVEMENTS = [
-    { key: "rookie", name: "Rookie", hint: "Join the arena", src: rookie },
-    { key: "first-win", name: "First Win", hint: "Win your first match", src: firstWin },
-    { key: "bronze", name: "Bronze", hint: "Reach level 2", src: bronze },
-    { key: "silver", name: "Silver", hint: "Reach level 4", src: silver },
-    { key: "gold", name: "Gold", hint: "Reach level 6", src: gold },
-    { key: "elite-3", name: "Elite III", hint: "Reach level 8", src: elite3 },
-    { key: "elite-2", name: "Elite II", hint: "Reach level 10", src: elite2 },
-    { key: "elite-1", name: "Elite I", hint: "Reach level 12", src: elite1 },
-    { key: "champion", name: "Champion", hint: "Reach level 14", src: champion },
+    { key: "rookie", name: "Rookie", hint: "Join the arena", src: rookie, earned: () => true },
+    { key: "first-win", name: "First Win", hint: "Win your first match", src: firstWin, earned: (p) => Number(p?.wins) >= 1 },
+    { key: "bronze", name: "Bronze", hint: "Reach level 2", src: bronze, earned: byLevel(2) },
+    { key: "silver", name: "Silver", hint: "Reach level 4", src: silver, earned: byLevel(4) },
+    { key: "gold", name: "Gold", hint: "Reach level 6", src: gold, earned: byLevel(6) },
+    { key: "elite-3", name: "Elite III", hint: "Reach level 8", src: elite3, earned: byLevel(8) },
+    { key: "elite-2", name: "Elite II", hint: "Reach level 10", src: elite2, earned: byLevel(10) },
+    { key: "elite-1", name: "Elite I", hint: "Reach level 12", src: elite1, earned: byLevel(12) },
+    { key: "champion", name: "Champion", hint: "Reach level 14", src: champion, earned: byLevel(14) },
 ];
 
+export const isEarned = (badge, profile) => Boolean(badge.earned(profile));
+
 export function unlockedCount(profile) {
-    const raw = Number(profile?.achievements);
-    const earned = Number.isFinite(raw) ? raw : 0;
-    return Math.min(ACHIEVEMENTS.length, Math.max(1, earned + 1));
+    return ACHIEVEMENTS.filter((a) => isEarned(a, profile)).length;
 }
 
 export { champion as championBadge };

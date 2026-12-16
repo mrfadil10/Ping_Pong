@@ -18,6 +18,8 @@ from django.contrib.auth import get_user_model, authenticate
 import secrets
 import requests
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError
+from .auth_cookies import login_response, clear_auth_cookies, REFRESH_COOKIE
 from django.http import JsonResponse
 from dotenv import load_dotenv
 import os
@@ -30,6 +32,15 @@ from django.shortcuts import get_object_or_404
 from rest_framework.pagination import PageNumberPagination
 from asgiref.sync import sync_to_async
 from django.db.models import Q
+from .google_auth import GoogleAuthError, user_for_google, verify_id_token
+from .stats import rename_in_history
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
+from django.db import transaction
+import re
+
+USERNAME_RE = re.compile(r'[A-Za-z0-9]{3,15}')
 from .serializers import MessageSerializer, ConversationSerializer
 
 #=======Today===============
@@ -308,11 +319,8 @@ class UserProfileView(APIView):
         except UserProfile.DoesNotExist:
             raise NotFound("User profile not found.")
         
-        # Mettre à jour le statut 'is_online' depuis les données du frontend
-        is_online = request.data.get('is_online')
-        if is_online is not None:
-            profile.is_online = is_online
-            profile.save()
+        # Online status is set by the server from open sockets (see presence.py),
+        # never by the client.
 
         # Sérialiser et renvoyer le profil mis à jour
         serializer = UserProfileSerializer(profile)
@@ -397,25 +405,19 @@ class FriendProfileView(generics.RetrieveAPIView):
 #------------------------------------------------------------------------#
 
 class LogoutView(APIView):
-    permission_classes = [IsAuthenticated]
+    # Works even with an expired access token: it only needs the refresh cookie.
+    permission_classes = [AllowAny]
 
     def post(self, request):
-        try:
-            profile = UserProfile.objects.get(user=request.user)
-            profile.is_online = False
-            profile.save()
-
-            # Blacklist the refresh token
-            refresh_token = request.data.get("refresh_token")
-            if refresh_token:
-                token = RefreshToken(refresh_token)
-                token.blacklist()
-
-            return Response({"success": "Logged out successfully."}, status=status.HTTP_200_OK)
-        except UserProfile.DoesNotExist:
-            return Response({"error": "User profile not found."}, status=status.HTTP_404_NOT_FOUND)
-        except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        if request.user and request.user.is_authenticated:
+            UserProfile.objects.filter(user=request.user).update(is_online=False)
+        raw = request.COOKIES.get(REFRESH_COOKIE)
+        if raw:
+            try:
+                RefreshToken(raw).blacklist()
+            except TokenError:
+                pass  # already expired or blacklisted
+        return clear_auth_cookies(Response({"success": "Logged out successfully."}, status=status.HTTP_200_OK))
 
 #------------------------------------------------------------------------#
 
@@ -427,29 +429,48 @@ class UserSettingsView(APIView):
         user = request.user
         data = request.data
 
-        username = data.get('username')
-        email = data.get('email')
-        password = data.get('password')
-        new_password = data.get('new_password')
+        username = (data.get('username') or '').strip()
+        email = (data.get('email') or '').strip()
+        password = data.get('password') or ''
+        new_password = data.get('new_password') or ''
         profile_image = data.get('profile_image')
 
-        # if not user.check_password(password):
-        #     return Response({"error": "Incorrect current password"}, status=status.HTTP_400_BAD_REQUEST)
+        def bad(message):
+            return Response({"error": message}, status=status.HTTP_400_BAD_REQUEST)
 
-        if username:
+        old_username = user.username
+        if username and username != old_username:
+            if not USERNAME_RE.fullmatch(username):
+                return bad("Usernames are 3-15 letters or digits.")
+            if User.objects.filter(username__iexact=username).exclude(pk=user.pk).exists():
+                return bad("That username is taken.")
             user.username = username
 
         if new_password:
+            # Accounts made with Google have no password yet and may set one.
+            if user.has_usable_password() and not user.check_password(password):
+                return bad("Current password is incorrect.")
+            try:
+                validate_password(new_password, user)
+            except DjangoValidationError as e:
+                return bad(" ".join(e.messages))
             user.set_password(new_password)
 
         if profile_image:
             user.profile.profile_image = profile_image
-        
+
         if email:
+            try:
+                validate_email(email)
+            except DjangoValidationError:
+                return bad("Enter a valid email address.")
             user.email = email
 
-        user.save()
-        user.profile.save()
+        with transaction.atomic():
+            user.save()
+            user.profile.save()
+            if user.username != old_username:
+                rename_in_history(old_username, user.username)
 
         return Response({"success": "Profile updated successfully"}, status=status.HTTP_200_OK)
 
@@ -474,26 +495,51 @@ class SearchUserView(APIView):
 #------------------------------------------------------------------------#
 
 class GameResultView(APIView):
-    permission_classes = [AllowAny]
+    """Match history of `username`, newest first, a page at a time.
+
+    ?username=  whose history (required)
+    ?vs=        only matches against this player (head-to-head)
+    ?page=, ?page_size=  (default 10, at most 50)
+    Returns {results, page, pages, total, wins, losses}; wins/losses count for `username`
+    over all matching games, not only this page.
+    """
+    permission_classes = [IsAuthenticated]
+    PAGE_SIZE = 10
+    MAX_PAGE_SIZE = 50
+
+    @staticmethod
+    def _int(value, default, low, high):
+        try:
+            return max(low, min(high, int(value)))
+        except (TypeError, ValueError):
+            return default
 
     def get(self, request):
-        username = request.GET.get('username')  # Retrieve the username from the query parameters
-        
+        username = request.GET.get('username')
         if not username:
             return Response({"error": "Username is required"}, status=status.HTTP_400_BAD_REQUEST)
 
-        try:
-            # Filter games where the user is either player1 or player2
-            games = GameResult.objects.filter(player1=username) | GameResult.objects.filter(player2=username)
-            
-            # Check if games exist for the given username
-            if not games.exists():
-                return Response({"message": "No games found for this user."}, status=status.HTTP_200_OK)
+        games = GameResult.objects.filter(Q(player1=username) | Q(player2=username))
+        vs = request.GET.get('vs')
+        if vs:
+            games = games.filter(Q(player1=vs) | Q(player2=vs))
+        games = games.order_by('-created_at', '-id')
 
-            serializer = GameResultSerializer(games, many=True)  # Serialize the game results
-            return Response(serializer.data, status=status.HTTP_200_OK)
-        except Exception as e:
-            return Response({"success": str(e)}, status=status.HTTP_200_OK)
+        total = games.count()
+        wins = games.filter(winner=username).count()
+        size = self._int(request.GET.get('page_size'), self.PAGE_SIZE, 1, self.MAX_PAGE_SIZE)
+        pages = max(1, -(-total // size))
+        page = self._int(request.GET.get('page'), 1, 1, pages)
+        start = (page - 1) * size
+
+        return Response({
+            "results": GameResultSerializer(games[start:start + size], many=True).data,
+            "page": page,
+            "pages": pages,
+            "total": total,
+            "wins": wins,
+            "losses": total - wins,
+        }, status=status.HTTP_200_OK)
 
 
 
@@ -514,15 +560,16 @@ class AnonymizeDataView(APIView):
         user = request.user
 
         profile = UserProfile.objects.get(user=user)
-        profile.username = 'anonymized22_user'
-        profile.email = f'anonymized22_{user.id}@example.com'
+        old_username = user.username
         profile.profile_image = 'profile_images/default_profile_image.jpg'
         profile.save()
 
-        user.username = 'anonymized22_user'
-        user.email = f'anonymized22_{user.id}@example.com'
-        user.set_password('temporary_password')
-        user.save()
+        user.username = f'anonymized_{user.id}'
+        user.email = f'anonymized_{user.id}@example.com'
+        user.set_unusable_password()
+        with transaction.atomic():
+            user.save()
+            rename_in_history(old_username, user.username)
 
         return Response({'message': 'Your data has been anonymized.'}, status=200)
 
@@ -596,151 +643,44 @@ class UserIsDeletedView(APIView):
         return Response({'is_deleted': user.profile.is_deleted})
 
 
-class GoogleLoginView(APIView):
-    permission_classes = [AllowAny]
-
-    def post(self, request, *args, **kwargs):
-        id_token = request.data.get('id_token')
-        if not id_token:
-            return JsonResponse({'error': 'ID token is required'}, status=400)
-
-        try:
-            # Verify the token with Google's OAuth2 API
-            response = requests.get(
-                'https://oauth2.googleapis.com/tokeninfo',
-                params={'id_token': id_token}
-            )
-            id_info = response.json()
-
-            if 'error' in id_info:
-                return JsonResponse({'error': id_info['error_description']}, status=400)
-
-            user_info = {
-                'email': id_info['email'],
-                'username': id_info['name'].split()[0],
-            }
-
-            User = get_user_model()
-            user, created = User.objects.get_or_create(email=user_info['email'], defaults={'username': user_info['username']})
-
-            if created:
-                user.set_unusable_password()
-                user.save()
-
-            # Generate JWT token
-            refresh = RefreshToken.for_user(user)
-            # login(request, user)
-            return JsonResponse({
-                'refresh': str(refresh),
-                'access': str(refresh.access_token),
-            })
-        except Exception as e:
-            return JsonResponse({'success': str(e)}, status=200)
-
-
-from urllib.parse import urlparse
-from django.core.files.base import ContentFile
-from django.conf import settings
-from django.db import IntegrityError
-
-
-class IntraLoginView(APIView):
-    permission_classes = [AllowAny]
-
-    def post(self, request):
-        code = request.data.get("code")
-        client_id = os.getenv("VITE_CLIENT_ID")
-        client_secret = os.getenv("VITE_CLIENT_SECRET")
-        redirect_uri = os.getenv("VITE_REDIRECT_URI")
-
-        # Step 1: Retrieve Access Token
-        token_response = requests.post(
-            "https://api.intra.42.fr/oauth/token",
-            data={
-                "grant_type": "authorization_code",
-                "client_id": client_id,
-                "client_secret": client_secret,
-                "code": code,
-                "redirect_uri": redirect_uri,
-            },
-        )
-
-        if token_response.status_code != 200:
-            return Response(
-                {"error": "Failed to retrieve access token."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        access_token = token_response.json().get("access_token")
-
-        # Step 2: Get User Information
-        info_response = requests.get(
-            "https://api.intra.42.fr/v2/me",
-            headers={"Authorization": f"Bearer {access_token}"},
-        )
-
-        if info_response.status_code != 200:
-            return Response(
-                {"error": "Failed to retrieve user information."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        user_data = info_response.json()
-        email = user_data.get("email")
-        login = user_data.get("login")
-        image_large = user_data.get("image", {}).get("versions", {}).get("large")
-
-        try:
-            # Step 3: Create or Retrieve User
-            user, created = User.objects.get_or_create(
-                username=login,
-                email=email,
-            )
-
-            # Step 4: Download and Save the Profile Image
-            if image_large:
-                filename = os.path.basename(urlparse(image_large).path)  # Extract filename
-                response = requests.get(image_large)
-
-                if response.status_code == 200:
-                    media_path = os.path.join(settings.MEDIA_ROOT, filename)
-                    with open(media_path, 'wb') as f:
-                        f.write(response.content)
-
-            # Step 5: Create or Update UserProfile with the downloaded image
-            user_profile, profile_created = UserProfile.objects.get_or_create(user=user)
-            if profile_created or user_profile.profile_image != filename:
-                user_profile.profile_image = filename  # Save filename relative to MEDIA_ROOT
-                user_profile.save()
-
-            # Update email if necessary
-            if not created and user.email != email:
-                user.email = email
-                user.save()
-
-        except IntegrityError:
-            return Response(
-                {"error": "A user with this username already exists."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Step 6: Generate Tokens
-        refresh = RefreshToken.for_user(user)
-
-        # Step 7: Return Tokens and User Info
-        return Response(
-            {
-                "access": str(refresh.access_token),
-                "refresh": str(refresh),
-            }
-        )
-
-
 # @shared_task
 # def delete_old_accounts():
 #     retention_period = timedelta(days=30)
 #     threshold_date = timezone.now() - retention_period
 #     User.objects.filter(is_deleted=True, deleted_at__lt=threshold_date).delete()
+
+from rest_framework.throttling import SimpleRateThrottle
+
+
+class _UsernameThrottle(SimpleRateThrottle):
+    """Limits attempts against one account, whichever IP they come from."""
+    def get_cache_key(self, request, view):
+        username = str(request.data.get('username') or '').strip().lower()
+        if not username:
+            return None
+        return self.cache_format % {'scope': self.scope, 'ident': username}
+
+
+class _IPThrottle(SimpleRateThrottle):
+    def get_cache_key(self, request, view):
+        return self.cache_format % {'scope': self.scope, 'ident': self.get_ident(request)}
+
+
+class LoginIPThrottle(_IPThrottle):
+    scope = 'login_ip'
+
+
+class LoginUserThrottle(_UsernameThrottle):
+    scope = 'login_user'
+
+
+class VerifyIPThrottle(_IPThrottle):
+    scope = 'verify_ip'
+
+
+class VerifyUserThrottle(_UsernameThrottle):
+    scope = 'verify_user'
+
 
 CODE_TTL = timedelta(minutes=5)
 CODE_MAX_ATTEMPTS = 5
@@ -753,6 +693,7 @@ class PasswordLoginView(APIView):
     is confirmed, so knowing the password alone is not enough to sign in.
     """
     permission_classes = [AllowAny]
+    throttle_classes = [LoginIPThrottle, LoginUserThrottle]
 
     def post(self, request):
         username = request.data.get('username')
@@ -785,6 +726,7 @@ class PasswordLoginView(APIView):
 class VerifyCodeView(APIView):
     """Step 2 of login: exchange a valid one-time code for JWT tokens."""
     permission_classes = [AllowAny]
+    throttle_classes = [VerifyIPThrottle, VerifyUserThrottle]
 
     def post(self, request):
         username = request.data.get('username')
@@ -812,6 +754,20 @@ class VerifyCodeView(APIView):
 
         pending.used = True
         pending.save(update_fields=['used'])
-        refresh = RefreshToken.for_user(user)
-        return Response({"access": str(refresh.access_token), "refresh": str(refresh)}, status=200)
+        return login_response(user)
 
+
+class GoogleLoginView(APIView):
+    """Sign in with the ID token from the Google button (no 2FA step: Google is the check)."""
+    permission_classes = [AllowAny]
+    throttle_classes = [LoginIPThrottle]
+
+    def post(self, request):
+        try:
+            claims = verify_id_token(request.data.get('id_token'))
+            user, _created = user_for_google(claims)
+        except GoogleAuthError as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        if not user.is_active:
+            return Response({'error': 'This account is disabled.'}, status=status.HTTP_403_FORBIDDEN)
+        return login_response(user)

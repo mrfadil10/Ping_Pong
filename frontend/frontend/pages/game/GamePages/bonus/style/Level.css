@@ -50,7 +50,7 @@
 }
 
 .dash_level_card .profil .block_img .on .online{
-    background-color: #00FF47;
+    background-color: #22c55e;
     width: 8px;
     height: 8px;
     border-radius: 100px;
@@ -59,7 +59,7 @@
 }
 
 .dash_level_card .profil .block_img .on .offline{
-    background-color: #ff0055;
+    background-color: #6b7280;
     width: 8px;
     height: 8px;
     border-radius: 100px;
@@ -88,7 +88,8 @@
 
 .dash_level_card .profil .block_user .level{
     margin: 0;
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     font-size: 14px;
     font-weight: 700;
     text-transform: uppercase;

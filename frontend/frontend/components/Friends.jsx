@@ -76,10 +76,10 @@ function Friends({ friendusername, onRemoved }) {
                 </h1>
             </div>
             <div className="option">
-                <h1 onClick={inviteToGame} className="request">Invite</h1>
-                <div onClick={handleRemoveFriend}>
-                    <h1 className="remove">{busy ? "Removing..." : "Remove"}</h1>
-                </div>
+                <button type="button" className="friend-btn is-primary" onClick={inviteToGame}>Invite</button>
+                <button type="button" className="friend-btn is-danger" onClick={handleRemoveFriend} disabled={busy}>
+                    {busy ? "Removing…" : "Remove"}
+                </button>
             </div>
         </div>
     );

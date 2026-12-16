@@ -272,3 +272,41 @@ input::placeholder, textarea::placeholder {
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+
+/* ---- Touch targets: controls are at least 40px tall; small text links get a bigger hit area ---- */
+.profil_alls .options[role="tablist"] { flex-wrap: nowrap; gap: 4px; padding: 6px; }
+.profil_alls .options[role="tablist"] button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 8px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.mh-more, .mh-filter button, .gs-secondary { min-height: 40px; }
+.search-card .search-picture-container { min-width: 40px; min-height: 40px; left: 2px; }
+.card_extra .username-input { min-height: 44px; font-size: 16px; }
+.card_extra .search-input { min-height: 44px; }
+.card_extra .button-container .button { min-height: 44px; }
+
+/* Leaderboard: the whole row / podium spot opens the player's profile */
+.lb-row, .lb-spot { position: relative; }
+.lb-name::after, .lb-spot-name::after { content: ""; position: absolute; inset: 0; }
+.lb-name:focus-visible, .lb-spot-name:focus-visible { outline: none; }
+.lb-row:has(.lb-name:focus-visible), .lb-spot:has(.lb-spot-name:focus-visible) { outline: 2px solid var(--accent-yellow); outline-offset: 2px; }
+
+@media (pointer: coarse) {
+  .friends .users .fname,
+  .settings_all .scontent .line3 .policy { display: inline-block; padding: 10px 0; margin: -10px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

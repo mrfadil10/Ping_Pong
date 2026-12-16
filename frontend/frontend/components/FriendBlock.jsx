@@ -62,7 +62,7 @@ function FriendBlock({ friendusername, onUnblocked }) {
                 </h1>
             </div>
             <div className="option">
-                <div onClick={handleUnblock}><h1 className="remove">{busy ? "Unblocking..." : "Unblock"}</h1></div>
+                <button type="button" className="friend-btn is-primary" onClick={handleUnblock} disabled={busy}>{busy ? "Unblocking…" : "Unblock"}</button>
             </div>
         </div>
     );

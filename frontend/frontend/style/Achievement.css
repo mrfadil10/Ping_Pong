@@ -31,7 +31,8 @@
 }
 
 .badge-count{
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     font-size: 13px;
     letter-spacing: 0.08em;
     color: var(--text-secondary);
@@ -63,8 +64,8 @@
 }
 .badge:not(.is-locked):hover{ transform: translateY(-3px); }
 .badge-name{
-    font-family: var(--font-display);
-    font-size: 10.5px;
+    font-family: var(--font-sans);
+    font-size: 13px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-primary);
@@ -77,7 +78,9 @@
     filter: grayscale(1) brightness(0.55);
     opacity: 0.45;
 }
-.badge.is-locked .badge-name{ color: var(--text-secondary); opacity: 0.7; }
+.badge-name{ font-weight: 600; }
+.badge.is-locked .badge-name{ color: var(--text-secondary); }
+.badge-lock{ width: 10px; height: 11px; margin-right: 4px; vertical-align: -1px; }
 
 @media (max-width: 480px){
     .badge img{ width: 58px; height: 58px; }

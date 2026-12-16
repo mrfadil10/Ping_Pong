@@ -23,12 +23,12 @@
 	animation: modalPopIn 240ms var(--ease-smooth);
   }
 
-  .search-container {
+  .friends-list-popup .search-container {
 	position: relative;
 	margin-bottom: 1rem;
   }
 
-  .search-input {
+  .friends-list-popup .search-input {
 	font-family: var(--font-sans);
 	width: 100%;
 	box-sizing: border-box;
@@ -40,7 +40,7 @@
 	box-shadow: var(--shadow-card);
   }
 
-  .search-icon {
+  .friends-list-popup .search-icon {
 	position: absolute;
 	right: 0.75rem;
 	top: 50%;
@@ -96,7 +96,7 @@
   .friend-avatar {
 	width: 2.5rem;
 	height: 2.5rem;
-	background-image: url('/src/assets/profile_icon.svg');
+	background-image: url('../../../assets/profile_icon.svg');
 	background-size: contain;
 	border-radius: 999px;
 	margin-right: 0.75rem;

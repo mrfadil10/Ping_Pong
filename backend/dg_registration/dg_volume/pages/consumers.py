@@ -7,19 +7,37 @@ from django.contrib.auth import get_user_model
 
 from asgiref.sync import sync_to_async
 from .models import UserProfile
+from . import presence
 
 
 # --------------------------------------->> Game start
 import random
 import asyncio
 import uuid
-from .models import GameResult
+from .stats import achievements_for, record_match  # noqa: F401 (achievements_for is re-exported)
+
+ALLOWED_GOALS = (5, 7, 9)   # "First to" choices offered by the game menu
+DEFAULT_GOAL = 5
+PADDLE_SPEED = 6            # pixels per server tick (60 ticks/s), the same for everyone
+
+
+def requested_goal(scope):
+    """The goal the client asked for via ?goal=N, limited to the allowed choices."""
+    from urllib.parse import parse_qs
+    query = parse_qs(scope.get('query_string', b'').decode())
+    try:
+        goal = int(query.get('goal', [DEFAULT_GOAL])[0])
+    except (TypeError, ValueError):
+        return DEFAULT_GOAL
+    return goal if goal in ALLOWED_GOALS else DEFAULT_GOAL
+
 
 class PongConsumer(AsyncWebsocketConsumer):
     rooms = {}
     last_collision_user = {}
 
     async def connect(self):
+        self.goal = requested_goal(self.scope)
         self.all_names = self.scope['url_route']['kwargs']['room_name']
         parts = self.all_names.split('_')
         if len(parts) == 3:
@@ -40,21 +58,24 @@ class PongConsumer(AsyncWebsocketConsumer):
             return
         self.profile_image = self.user_obj.profile_image.name
 
-        for room_name, room in self.rooms.items():
-            if self.username in room['players_name'].values():
+        # One live match per user. Only open connections count: someone still looking at the
+        # result of a finished match must be able to queue again.
+        for room in self.rooms.values():
+            if any(player.username == self.username for player in room['players'].values()):
                 await self.close(code=4009)
                 return
         # Case 1: self.username equals self.sender (create a new room and add username)
         if self.username == self.sender:
             self.room_name = f'invite_pong_room_{uuid.uuid4().hex[:8]}'
-            self.rooms[self.room_name] = self.create_new_room()
+            self.rooms[self.room_name] = self.create_new_room(self.goal)
             room = self.rooms[self.room_name]
 
         # Case 2: self.username equals self.receiver (join a room with the sender)
         elif self.username == self.receiver:
             available_room = None
             for room_name, room in self.rooms.items():
-                if ((self.sender in room['players_name'].values()) and (len(room['players']) == 1)):
+                if (self.sender in room['players_name'].values() and len(room['players']) == 1
+                        and room['game_state']['status'] == 'waiting'):
                     available_room = room_name
                     break
             if available_room:
@@ -69,8 +90,11 @@ class PongConsumer(AsyncWebsocketConsumer):
         elif self.username == self.all_names:
             # Look for an available room with one player
             available_room = None
+            # Only pair players who chose the same goal, and never into a match that is over
+            # (its last player may still be looking at the result).
             for room_name, room in self.rooms.items():
-                if ((len(room['players']) == 1) and ("invite" not in room_name)):
+                if (len(room['players']) == 1 and "invite" not in room_name and room['score_max'] == self.goal
+                        and room['game_state']['status'] == 'waiting'):
                     available_room = room_name
                     break
             if available_room:
@@ -78,7 +102,7 @@ class PongConsumer(AsyncWebsocketConsumer):
             else:
                 # Create a new room
                 self.room_name = f'pong_room_{uuid.uuid4().hex[:8]}'
-                self.rooms[self.room_name] = self.create_new_room()
+                self.rooms[self.room_name] = self.create_new_room(self.goal)
             room = self.rooms[self.room_name]
         else:
             await self.close(code=4000)
@@ -99,8 +123,8 @@ class PongConsumer(AsyncWebsocketConsumer):
             room['players_photo'][self.user_role] = self.profile_image
             # print(f"WebSocket connection accepted for {self.channel_name} as {self.user_role} in room {self.room_name}")
             if len(room['players']) == 2:
-                room['game_state']['status'] = 'running'
-                room['game_state'] = self.create_new_game_state()
+                room['game_state'] = self.create_new_game_state(room['score_max'])
+                room['inputs'] = {'user1': None, 'user2': None}
                 room['game_state']['paddles']['user1']['name'] = room['players_name']['user1']
                 room['game_state']['paddles']['user2']['name'] = room['players_name']['user2']
                 room['game_state']['paddles']['user1']['photo'] = room['players_photo']['user1']
@@ -115,16 +139,19 @@ class PongConsumer(AsyncWebsocketConsumer):
             return
         await self.send_game_state()
 
-    def create_new_room(self):
+    def create_new_room(self, score_max=DEFAULT_GOAL):
+        # The goal is fixed when the room is created; players cannot change it later.
         return {
             'players': {},
             'game_loop_task': None,
             'players_name': {},
             'players_photo': {},
-            'game_state': self.create_new_game_state()
+            'score_max': score_max,
+            'inputs': {'user1': None, 'user2': None},
+            'game_state': self.create_new_game_state(score_max)
         }
 
-    def create_new_game_state(self):
+    def create_new_game_state(self, score_max=DEFAULT_GOAL):
         return {
             'canvas': {'width': 800, 'height': 500},
             'ball': {
@@ -137,24 +164,35 @@ class PongConsumer(AsyncWebsocketConsumer):
             },
             'scores': {'user1': 0, 'user2': 0},
             'winner': 'none',
-            'score_max': 5,
+            'score_max': score_max,
             'status': 'waiting'
         }
 
     async def disconnect(self, close_code):
         if hasattr(self, 'room_name') and self.room_name in self.rooms:
             room = self.rooms[self.room_name]
-            if hasattr(self, 'user_role') and self.user_role in room['players']:
-                del room['players'][self.user_role]
-                room['game_state']['scores'][self.user_role] = 0
-                if self.user_role == 'user1':
-                    room['game_state']['scores']['user2'] = room['game_state']['score_max']
-                else:
-                    room['game_state']['scores']['user1'] = room['game_state']['score_max']
-            room['game_state']['status'] = 'quit'
-            if room['game_loop_task']:
+            state = room['game_state']
+            was_running = state['status'] == 'running' and len(room['players']) == 2
+            # A finished match may still be saving its result, so let that task complete.
+            if room['game_loop_task'] and state['status'] != 'finished':
                 room['game_loop_task'].cancel()
-                room['game_loop_task'] = None
+            room['game_loop_task'] = None
+            if hasattr(self, 'user_role') and room['players'].get(self.user_role) is self:
+                del room['players'][self.user_role]
+                room['players_name'].pop(self.user_role, None)
+            if was_running and hasattr(self, 'user_role'):
+                # Leaving a running match is a forfeit: the opponent wins and it is recorded.
+                other = 'user2' if self.user_role == 'user1' else 'user1'
+                state['scores'][other] = state['score_max']
+                state['winner'] = 'W1' if other == 'user1' else 'W2'
+                state['status'] = 'quit'
+                try:
+                    await self.save_game_result(room, other, state['scores']['user1'], state['scores']['user2'],
+                                                state['ball']['fit_u1'], state['ball']['fit_u2'])
+                except Exception as e:
+                    print(f"Could not record forfeit in room {self.room_name}: {e}")
+            elif state['status'] != 'finished':
+                state['status'] = 'quit'
             if len(room['players']) == 0:
                 del self.rooms[self.room_name]
                 self.last_collision_user.pop(self.room_name, None)
@@ -174,23 +212,17 @@ class PongConsumer(AsyncWebsocketConsumer):
         if not hasattr(self, 'room_name') or self.room_name not in self.rooms:
             return
         room = self.rooms[self.room_name]
-        data = json.loads(text_data)
-        if data['type'] == 'score_max':
-            room['game_state']['score_max'] = data['score_max']
-
-        if data['type'] == 'paddle_move' and room['game_state']['status'] == 'running':
-            direction = data['direction']
-            
-            old_y = room['game_state']['paddles'][self.user_role]['y']
-            move_amount = 5
-            if direction == 'up':
-                room['game_state']['paddles'][self.user_role]['y'] = max(0, old_y - move_amount)
-            else:
-                room['game_state']['paddles'][self.user_role]['y'] = min(
-                    room['game_state']['canvas']['height'] - room['game_state']['paddles'][self.user_role]['height'],
-                    old_y + move_amount
-                )
-            await self.send_game_state()
+        try:
+            data = json.loads(text_data)
+        except (TypeError, ValueError):
+            return
+        if not isinstance(data, dict) or not hasattr(self, 'user_role'):
+            return
+        # The client only says which way it is holding; the game loop moves the paddle
+        # at a fixed speed, so sending more messages does not make a paddle faster.
+        if data.get('type') == 'paddle_input':
+            direction = data.get('direction')
+            room['inputs'][self.user_role] = direction if direction in ('up', 'down') else None
 
     async def send_game_state(self):
         room = self.rooms[self.room_name]
@@ -227,80 +259,12 @@ class PongConsumer(AsyncWebsocketConsumer):
         )
 
     @sync_to_async
-    def save_game_result(self,room, winner, user1_score, user2_score, fit_u1, fit_u2):
-        player1 = (UserProfile.objects.select_related('user').get)(user__username=room['game_state']['paddles']['user1']['name'])
-        player2 = (UserProfile.objects.select_related('user').get)(user__username=room['game_state']['paddles']['user2']['name'])
-        winner_user = player1 if winner == 'user1' else player2
-        game_result = GameResult.objects.create(
-            player1=player1.user.username,
-            player2=player2.user.username,
-            winner=winner_user.user.username,
-            player1_score=user1_score,
-            player2_score=user2_score,
-            imagePlayer1=player1.profile_image,
-            imagePlayer2=player2.profile_image,
-            player1_fit=fit_u1,
-            player2_fit=fit_u2
-        )
-        player1.games.add(game_result)
-        player2.games.add(game_result)
+    def save_game_result(self, room, winner, user1_score, user2_score, fit_u1, fit_u2):
+        paddles = room['game_state']['paddles']
+        name1, name2 = paddles['user1']['name'], paddles['user2']['name']
+        record_match(name1, name2, name1 if winner == 'user1' else name2,
+                     user1_score, user2_score, fit_u1, fit_u2)
 
-        self.update_player_stats(player1, winner == 'user1', user1_score, user2_score)
-        self.update_player_stats(player2, winner == 'user2', user2_score, user1_score)
-
-    def update_player_stats(self, player, is_winner, user_score, score_other_player):
-        achievements = player.achievements
-        consecutive_wins = player.consecutive_wins
-        consecutive_los = player.consecutive_los
-        level = player.level
-        percent = player.percent
-        loss = player.loss
-        wins = player.wins
-        score = player.score
-        score_table = list(player.score_table)
-        if is_winner:
-            wins = player.wins + 1
-            consecutive_wins += 1
-            consecutive_los = 0
-            score += user_score
-            percent += 35
-            if percent >= 100:
-                percent = 7
-                level = player.level + 1
-        else:
-            score -= int((score_other_player + 1) / 2)
-            if score < 0:
-                score = 0
-            percent += 12
-            if percent >= 100:
-                percent = 7
-                level = player.level + 1
-            loss = player.loss + 1
-            consecutive_los += 1
-            consecutive_wins = 0
-        if (wins == 1):
-            achievements = 1
-        if ((level % 2 == 0) and (percent == 7) and (achievements < 10)):
-            achievements += 1
-        total_game = player.total_game + 1
-        score_table.append(score)
-        max_consecutive_wins = max(player.max_consecutive_wins, consecutive_wins)
-        max_consecutive_los = max(player.max_consecutive_los, consecutive_los)
-        UserProfile.objects.filter(user__username=player.user.username).update(
-            level=level,
-            wins=wins,
-            loss=loss,
-            consecutive_wins=consecutive_wins,
-            consecutive_los=consecutive_los,
-            max_consecutive_los=max_consecutive_los,
-            max_consecutive_wins=max_consecutive_wins,
-            achievements=achievements,
-            total_game=total_game,
-            percent=percent,
-            score=score,
-            score_table=score_table
-        )
-    
     async def game_loop(self, room):
         try:
             self.last_collision_user[self.room_name] = None
@@ -332,6 +296,11 @@ class PongConsumer(AsyncWebsocketConsumer):
                 ball = room['game_state']['ball']
                 canvas = room['game_state']['canvas']
                 paddles = room['game_state']['paddles']
+                for role in ('user1', 'user2'):
+                    step = {'up': -PADDLE_SPEED, 'down': PADDLE_SPEED}.get(room['inputs'].get(role), 0)
+                    if step:
+                        max_y = canvas['height'] - paddles[role]['height']
+                        paddles[role]['y'] = min(max_y, max(0, paddles[role]['y'] + step))
                 # Ball collision with top and bottom
                 if ball['y'] + ball['radius'] > canvas['height'] or ball['y'] - ball['radius'] < 0:
                     ball['velocityY'] = -ball['velocityY']
@@ -544,7 +513,6 @@ def check_blockedList(blocker, blocked_user):
     #     return beingblockedlist
     # return None
 
-onine_userslist = []
 class PrivateChat(AsyncWebsocketConsumer):
     async def connect(self):
         kwargs = self.scope['url_route']['kwargs']
@@ -559,32 +527,30 @@ class PrivateChat(AsyncWebsocketConsumer):
         # Join room group(every user has a group that contain one or multiple channel_namezzz)
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
         await self.channel_layer.group_add("active_users", self.channel_name)
-        if self.username not in onine_userslist:
-            onine_userslist.append(self.username)
+        await self.accept()
+        self.counted = True
+        await presence.connected(self.username)
+        # Everyone (including this new socket) gets the current list.
+        await self.broadcast_presence()
+
+    async def broadcast_presence(self):
         await self.channel_layer.group_send(
             "active_users",
             {
                 'type': 'status_update',
-                'online_users': onine_userslist,
+                'online_users': await presence.online_usernames(),
                 'typeofmsg': "status_update"
             }
         )
-        await self.accept()
 
     async def disconnect(self, close_code):
         if hasattr(self, 'room_group_name'):
             await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
             await self.channel_layer.group_discard("active_users", self.channel_name)
-        if hasattr(self, 'username') and self.username in onine_userslist:
-            onine_userslist.remove(self.username)
-            await self.channel_layer.group_send(
-                "active_users",
-                {
-                    'type': 'status_update',
-                    'online_users': onine_userslist,
-                    'typeofmsg': "status_update"
-                }
-            )
+        if getattr(self, 'counted', False):
+            self.counted = False
+            if await presence.disconnected(self.username):
+                await self.broadcast_presence()
 
     async def receive(self, text_data):
         data = json.loads(text_data)

@@ -148,27 +148,31 @@
     color: var(--accent-cyan);
 }
 
-.blockl_all .block .container .low .intra{
-    background-color: rgba(255, 0, 85, 0.14);
-    border: 1px solid rgba(255, 0, 85, 0.55);
-    box-shadow: var(--shadow-card);
+/* Sign in with Google (Google draws the button itself; we only place it) */
+.blockl_all .google-signin{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
     width: 100%;
-    padding: 0 24px;
-    color: var(--text-primary);
-    font-family: var(--font-display);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    height: 44px;
-    clip-path: var(--cyber-clip-sm);
-    cursor: pointer;
-    transition: transform 180ms var(--ease-smooth), background-color 180ms ease, border-color 180ms ease;
+    margin-top: 6px;
 }
-.blockl_all .block .container .low .intra:hover{
-    background-color: rgba(255, 0, 85, 0.28);
-    border-color: var(--accent-cyan);
-    transform: translateY(-2px);
+.blockl_all .google-signin__or{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    color: var(--text-secondary);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+}
+.blockl_all .google-signin__or::before,
+.blockl_all .google-signin__or::after{
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(142, 164, 200, 0.25);
 }
 
 .blockl_all .block .container .too_low{

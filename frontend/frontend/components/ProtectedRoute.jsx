@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import axios from "axios";
-import { ACCESS_TOKEN } from "../constants";
+import api from "../api";
+import { isSignedIn } from "../auth";
 
 function ProtectedRoute({ children, redirect = true }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const token = localStorage.getItem(ACCESS_TOKEN);
+  const token = isSignedIn();
 
   useEffect(() => {
     if (!token) return;
@@ -14,14 +14,7 @@ function ProtectedRoute({ children, redirect = true }) {
 
     const checkUserStatus = async () => {
       try {
-        const userStatus = await axios.get(
-          `https://${window.location.hostname}/api/user/is_deleted/`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
+        const userStatus = await api.get(`https://${window.location.hostname}/api/user/is_deleted/`);
 
         if (!active) return;
 

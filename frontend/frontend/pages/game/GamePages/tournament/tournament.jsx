@@ -127,7 +127,14 @@ const Tournament = () => {
     <div className="pong-game-container">
       {showWinComp && (
         <div className="winlose">
-          <WinComp obj={null} text={`The Winner Is: ${winnerPlayer}`} />
+          <WinComp
+            obj={null}
+            text={`The Winner Is: ${winnerPlayer}`}
+            duration={2000}
+            kicker={currentRound === 7 ? "Tournament complete" : `Match ${currentRound} of 7`}
+            title={currentRound === 7 ? "Champion" : "Winner"}
+            note={currentRound === 7 ? "Back to the game menu in a moment…" : "Next match coming up…"}
+          />
         </div>
       )}
       {renderGame()}
