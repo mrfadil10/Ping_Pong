@@ -167,11 +167,23 @@
     margin: 0;
 }
 
+/* Fills the card's height (the card stretches to the column beside it): at least four
+   rows show, and it scrolls only past about seven. */
+.profil_alls .friendlist-hint{
+    margin: auto 0 0;
+    padding: 12px 4px 0;
+    color: var(--text-secondary);
+    font-size: 15px;
+    text-align: center;
+}
+
 .profil_alls .friendlist{
     display: flex;
     flex-direction: column;
     row-gap: 12px;
-    height: 210px;
+    flex: 1 1 auto;
+    min-height: 260px;
+    max-height: 520px;
     overflow-y: auto;
     scrollbar-width: thin; 
     scrollbar-color: var(--accent-deep) var(--surface-card);
@@ -213,5 +225,7 @@
 
     .profil_alls .friendlist {
         padding: 0 4px;
+        min-height: 0;
+        max-height: min(560px, 70vh);   /* rows are taller here (buttons wrap): about four, then it scrolls */
     }
 }

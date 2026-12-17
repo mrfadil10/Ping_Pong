@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, X } from 'lucide-react';
 import './popup.css';
 import '../GamePages/game';
@@ -21,8 +21,7 @@ const FriendsList = ({ isOpen, onClose }) => {
             .then((res) => {
                 setFriends(res.data);
             })
-            .catch((err) => {
-                // console.error(err);
+            .catch(() => {
                 toast.error("Error fetching friends list");
             });
     }, []);

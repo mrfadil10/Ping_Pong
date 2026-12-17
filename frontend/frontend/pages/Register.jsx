@@ -1,8 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
 import "../style/Register.css";
-import LoadingIndicator from "../components/LoadingIndicator";
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Login from "../pages/Login";
@@ -84,7 +82,7 @@ function Register() {
     setLoading(true);
     e.preventDefault();
     try {
-      const res = await axios.post(`https://${window.location.hostname}/api/user/register/`, { username, password, email });
+      await axios.post(`https://${window.location.hostname}/api/user/register/`, { username, password, email });
       toast.success("Registration success!");
       setTimeout(() => {
         handleSignInClick();

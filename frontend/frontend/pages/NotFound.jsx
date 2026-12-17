@@ -15,7 +15,7 @@ function NotFound() {
             </div>
             <p className="nf-code">404</p>
             <h1 id="nf-title" className="nf-title">Out of bounds</h1>
-            <p className="nf-text">That page doesn't exist, or it moved. The ball's still in play though.</p>
+            <p className="nf-text">That page doesn’t exist, or it moved. The ball’s still in play though.</p>
             <div className="nf-actions">
                 <button type="button" className="start-game nf-primary" onClick={() => navigate("/Profil")}>
                     Back to profile

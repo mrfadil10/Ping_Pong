@@ -1,4 +1,3 @@
-import React from 'react';
 import './MsgBubble.css';
 import Avatar from "../../../components/Avatar";
 

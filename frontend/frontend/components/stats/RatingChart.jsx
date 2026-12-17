@@ -1,6 +1,6 @@
 import { Line } from "react-chartjs-2";
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler } from "chart.js";
-import { shortDate } from "./usePlayerStats";
+import { shortDate, signed } from "./usePlayerStats";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
 
@@ -57,7 +57,7 @@ export default function RatingChart({ timeline }) {
                         .toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }),
                     label: (item) => {
                         const m = timeline[item.dataIndex];
-                        return [`Score ${m.rating}`, `${m.won ? "Won" : "Lost"} ${m.score}–${m.opponent_score} vs ${m.opponent}`];
+                        return [`Rating ${m.rating}${m.delta != null ? ` (${signed(m.delta)})` : ""}`, `${m.won ? "Won" : "Lost"} ${m.score}–${m.opponent_score} vs ${m.opponent}`];
                     },
                 },
             },
@@ -69,7 +69,8 @@ export default function RatingChart({ timeline }) {
                 ticks: { color: INK, font: { family: "Rajdhani", size: 13 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 7 },
             },
             y: {
-                beginAtZero: true,
+                beginAtZero: false,
+                grace: "10%",
                 grid: { color: GRID },
                 border: { display: false },
                 ticks: { color: INK, font: { family: "Rajdhani", size: 13 }, maxTicksLimit: 5, precision: 0 },

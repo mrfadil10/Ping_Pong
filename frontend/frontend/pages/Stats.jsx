@@ -5,6 +5,7 @@ import { useData } from "../DatasContext";
 import Avatar from "../components/Avatar";
 import PageSkeleton from "../components/PageSkeleton";
 import usePlayerStats from "../components/stats/usePlayerStats";
+import TournamentHistory from "../components/stats/TournamentHistory";
 import StatTiles from "../components/stats/StatTiles";
 import RatingChart from "../components/stats/RatingChart";
 import FormStrip from "../components/stats/FormStrip";
@@ -110,7 +111,7 @@ export default function Stats() {
                         <span className="stats-note">Newest first</span>
                     </section>
                     <div className="stats-grid">
-                        <Panel title="Score over time">
+                        <Panel title="Rating over time">
                             <RatingChart timeline={data.timeline} />
                             {data.games > data.timeline.length && (
                                 <p className="stats-note">Last {data.timeline.length} of {data.games} matches.</p>
@@ -122,6 +123,8 @@ export default function Stats() {
                     </div>
                 </>
             )}
+
+            {isSelf && <TournamentHistory />}
         </div>
     );
 }

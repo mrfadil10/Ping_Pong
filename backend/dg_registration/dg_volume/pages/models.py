@@ -23,6 +23,11 @@ class GameResult(models.Model):
     player2_score = models.IntegerField()
     player1_fit = models.IntegerField()
     player2_fit = models.IntegerField()
+    # Each player's Elo rating after this match, and how much it moved (see pages.stats).
+    player1_rating = models.IntegerField(null=True, blank=True)
+    player2_rating = models.IntegerField(null=True, blank=True)
+    player1_delta = models.IntegerField(null=True, blank=True)
+    player2_delta = models.IntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -41,7 +46,7 @@ class UserProfile(models.Model):
     achievements = models.IntegerField(default=0)
     total_game = models.IntegerField(default=0)
     percent = models.IntegerField(default=0.0)
-    score = models.IntegerField(default=0)
+    score = models.IntegerField(default=1000)   # Elo rating, see pages.stats
 
     score_table = models.JSONField(default=list, encoder=DjangoJSONEncoder)
     games = models.ManyToManyField(GameResult, related_name='games')
@@ -172,3 +177,22 @@ class BlockedList(models.Model):
     def __str__(self):
         return f"{self.blocker.user.username} blocked {self.blocked.user.username}"
 #-----------------------------End of idryab---------------------------------------------
+
+class Tournament(models.Model):
+    """A finished local (one keyboard) tournament, kept for the player who hosted it.
+
+    The eight names are typed in by the host, not accounts, so tournaments never touch
+    anyone's rating or stats. See pages.tournaments for the bracket layout.
+    """
+    host = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tournaments')
+    goal = models.IntegerField()
+    players = models.JSONField(default=list)     # 8 names, in bracket order
+    matches = models.JSONField(default=list)     # 7 x {a, b, winner: "a"|"b", score: [a, b]}
+    champion = models.CharField(max_length=15)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f"Tournament {self.id} won by {self.champion}"

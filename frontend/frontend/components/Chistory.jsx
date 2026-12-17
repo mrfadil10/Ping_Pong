@@ -1,7 +1,7 @@
-import React from "react";
 import { Link } from "react-router-dom";
 import "../style/History.css";
 import Avatar from "./Avatar";
+import { signed } from "./stats/usePlayerStats";
 
 const UNITS = [
     ["year", 365 * 24 * 3600], ["month", 30 * 24 * 3600], ["week", 7 * 24 * 3600],
@@ -35,6 +35,7 @@ function Chistory({ profile, game, me }) {
         : { name: game?.player2, image: game?.imagePlayer2 };
 
     const won = game?.winner === profile?.username;
+    const delta = ownerIsP2 ? game?.player2_delta : game?.player1_delta;
     const to = opponent.name === me ? "/Profil" : `/friend_profile/${opponent.name}`;
     const when = timeAgo(game?.created_at);
 
@@ -42,7 +43,7 @@ function Chistory({ profile, game, me }) {
         <Link
             to={to}
             className={`history ${won ? "victory" : "defeat"}-row`}
-            aria-label={`${won ? "Win" : "Loss"} ${mine} to ${theirs} against ${opponent.name}${when ? `, ${when}` : ""}`}
+            aria-label={`${won ? "Win" : "Loss"} ${mine} to ${theirs} against ${opponent.name}${delta != null ? `, rating ${signed(delta)}` : ""}${when ? `, ${when}` : ""}`}
         >
             <span className="h-chip" aria-hidden="true">{won ? "W" : "L"}</span>
             <span className="h-opponent">
@@ -52,6 +53,8 @@ function Chistory({ profile, game, me }) {
             <span className="h-score" aria-hidden="true">
                 <b>{mine}</b><span className="h-dash">–</span>{theirs}
             </span>
+            <span className={`h-delta${delta > 0 ? " is-up" : delta < 0 ? " is-down" : ""}`} aria-hidden="true"
+                title="Rating change">{signed(delta)}</span>
             <time className="h-when" dateTime={game?.created_at} title={fullDate(game?.created_at)}>{when}</time>
         </Link>
     );

@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 import { announceNewBadges } from "./components/badgeToasts";
 import api from "./api";
 import { isSignedIn } from "./auth";
-import useWebSocket, { ReadyState } from "react-use-websocket";
+import useWebSocket from "react-use-websocket";
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
@@ -13,13 +13,8 @@ export const DatasProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(isSignedIn);
   const [user, setUser] = useState(null);
   const [Notifs, setNotifications] = useState([]);
-  const [currentRound, setCurrentRound] = useState(0);
-  const [players, setPlayers] = useState(['','','','','','','','']);
-  const [winners, setWinners] = useState(['?', '?', '?','?','?','?','?']);
-  const [next, setNext] = useState(0);
   const [color, setColor] = useState("black");
   const [round, setRound] = useState(5);
-  const [i, setI] = useState(0);
 
 
   const getUserProfile = async () => {
@@ -49,7 +44,8 @@ export const DatasProvider = ({ children }) => {
       getUserProfile();
     if (isAuthenticated && Notifs.length === 0)
       loadNotifications();
-  }, [isAuthenticated]); 
+    // Runs when the player signs in; the checks only avoid refetching what is already loaded.
+  }, [isAuthenticated]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Forget the signed-in player (closes the chat socket too, as its URL needs a user).
   const signOutLocally = () => {
@@ -64,8 +60,8 @@ export const DatasProvider = ({ children }) => {
   //===============================================================================================
 
   
-  const userObj = localStorage.getItem("user");
   useEffect(() => {
+    const userObj = localStorage.getItem("user");
     if (userObj) {
       try {
         const parsed = JSON.parse(userObj);
@@ -122,8 +118,8 @@ export const DatasProvider = ({ children }) => {
     }, [sendJsonMessage, getWebSocket]);
 
   return (
-    <DatasContext.Provider value={{ signOutLocally, datas, setDatas, FriendReq, setFriendReq, InviteGame, Notifs, setNotifications, loadNotifications, user, setUser, isAuthenticated, setIsAuthenticated, sendJsonMessage, currentRound, setCurrentRound
-      , players, setPlayers, winners, setWinners, color, setColor, round, setRound, next, setNext, i, setI
+    <DatasContext.Provider value={{ signOutLocally, datas, setDatas, FriendReq, setFriendReq, InviteGame, Notifs, setNotifications, loadNotifications, user, setUser, isAuthenticated, setIsAuthenticated, sendJsonMessage,
+      color, setColor, round, setRound,
       }}>
         {children}
       </DatasContext.Provider>

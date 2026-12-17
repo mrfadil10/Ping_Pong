@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useData } from "../../DatasContext";
 import Avatar from "../Avatar";
 import PlayerSearch from "./PlayerSearch";
@@ -17,7 +18,8 @@ function BellIcon() {
     );
 }
 
-function Notifications() {
+/** The friend-requests bell; also used in the phone bar. */
+export function Notifications() {
     const count = useFriendRequests().length;
     const label = count ? `Friend requests, ${count} pending` : "Friend requests";
     return (
@@ -77,6 +79,48 @@ function UserMenu() {
                 </>
             )}
         </Popover>
+    );
+}
+
+function SearchIcon() {
+    return (
+        <svg viewBox="0 0 20 20" aria-hidden="true" className="tb-icon">
+            <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
+            <path d="M13 13l4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+    );
+}
+
+/** Phone bar: a search button that opens the player search in a full-width row under the bar. */
+export function MobileSearch() {
+    const [open, setOpen] = useState(false);
+    const rootRef = useRef(null);
+    const buttonRef = useRef(null);
+    const { pathname } = useLocation();
+
+    useEffect(() => setOpen(false), [pathname]);
+    useEffect(() => {
+        if (!open) return undefined;
+        const onDown = (e) => { if (!rootRef.current?.contains(e.target)) setOpen(false); };
+        document.addEventListener("mousedown", onDown);
+        return () => document.removeEventListener("mousedown", onDown);
+    }, [open]);
+
+    const close = () => { setOpen(false); buttonRef.current?.focus(); };
+
+    return (
+        <div className="tb-msearch" ref={rootRef}>
+            <button ref={buttonRef} type="button" className={`tb-btn${open ? " is-open" : ""}`}
+                aria-label={open ? "Close player search" : "Search players"} aria-expanded={open}
+                onClick={() => setOpen((v) => !v)}>
+                <SearchIcon />
+            </button>
+            {open && (
+                <div className="tb-msearch-panel">
+                    <PlayerSearch autoFocus onClose={close} />
+                </div>
+            )}
+        </div>
     );
 }
 

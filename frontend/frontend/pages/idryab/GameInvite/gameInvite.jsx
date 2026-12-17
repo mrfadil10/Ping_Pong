@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from "react";
+import { useState } from "react";
 import 'react-toastify/dist/ReactToastify.css';
-;
 import "./gameInvite.css";
 import accept from "../../../assets/accept.png";
 import close from "../../../assets/close.png";
@@ -8,7 +7,7 @@ import { useData } from '../../../DatasContext';
 import { useNavigate } from 'react-router-dom';
 
 function GameInvite() {
-    const { InviteGame, setInviteGame } = useData();
+    const { InviteGame } = useData();
     const navigate = useNavigate();
     const [showInvite, setShowInvite] = useState(true);
 

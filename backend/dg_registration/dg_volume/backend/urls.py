@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
-from pages.views import CheckBlockedList, GetBlockList, RejectFriend, FriendReqState, UnBlockFriend, BlockFriend, Notificationzzzz, allFriendzzzz, Friendzzzz, CreateUserView, UserProfileView, AddFriendView, ListFriendsView, RemoveFriendView, FriendProfileView, LogoutView, UserSettingsView, PlayerSearchView, LeaderboardView, LeaderboardTopView, AnonymizeDataView, UserInfoView, DeleteUserView, PermanentDeleteAccountView, PermanentDeleteAccountView, RestoreAccountView, UserIsDeletedView, GoogleLoginView, LoadMessagesView, SearchFriends, PasswordLoginView, VerifyCodeView, GameResultView, PlayerStatsView, ExportDataView
+from pages.views import CheckBlockedList, GetBlockList, RejectFriend, FriendReqState, UnBlockFriend, BlockFriend, Notificationzzzz, allFriendzzzz, Friendzzzz, CreateUserView, UserProfileView, AddFriendView, ListFriendsView, RemoveFriendView, FriendProfileView, LogoutView, UserSettingsView, PlayerSearchView, LeaderboardView, LeaderboardTopView, AnonymizeDataView, UserInfoView, DeleteUserView, PermanentDeleteAccountView, PermanentDeleteAccountView, RestoreAccountView, UserIsDeletedView, GoogleLoginView, LoadMessagesView, SearchFriends, PasswordLoginView, VerifyCodeView, GameResultView, PlayerStatsView, ExportDataView, TournamentsView
 from pages.auth_cookies import CookieTokenRefreshView
 from django.conf.urls.static import static
 from django.urls import re_path
@@ -25,6 +25,7 @@ urlpatterns = [
     path("api/players/search/", PlayerSearchView.as_view(), name='player-search'),
     path("api/user/leaderboard/", LeaderboardView.as_view(), name='leaderboard'),
     path("api/leaderboard/top/", LeaderboardTopView.as_view(), name='leaderboard-top'),
+    path("api/tournaments/", TournamentsView.as_view(), name='tournaments'),
     path("api/user/anonymize-data/", AnonymizeDataView.as_view(), name='anonymize-data'),
     path('api/user/UserInfo/', UserInfoView.as_view(), name='user-info'),
     path('api/user/UserDelete/', DeleteUserView.as_view(), name='user-info'),

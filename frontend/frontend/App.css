@@ -197,6 +197,9 @@ input::placeholder, textarea::placeholder {
   .app_special > div:last-child {
     width: 100%;
   }
+
+  /* One 60px bar on phones (the separate top bar is not shown). */
+  .app_special:has(.navbars) { --topbar-h: 60px; }
 }
 
 /* Shared Motion Keyframes */
@@ -290,9 +293,6 @@ input::placeholder, textarea::placeholder {
 }
 .mh-more, .mh-filter button, .gs-secondary { min-height: 40px; }
 .search-card .search-picture-container { min-width: 40px; min-height: 40px; left: 2px; }
-.card_extra .username-input { min-height: 44px; font-size: 16px; }
-.card_extra .search-input { min-height: 44px; }
-.card_extra .button-container .button { min-height: 44px; }
 
 /* Leaderboard: the whole row / podium spot opens the player's profile */
 .lb-row, .lb-spot { position: relative; }

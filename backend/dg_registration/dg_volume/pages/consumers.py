@@ -15,6 +15,9 @@ import random
 import asyncio
 import uuid
 from .stats import achievements_for, record_match  # noqa: F401 (achievements_for is re-exported)
+import logging
+
+logger = logging.getLogger(__name__)
 
 ALLOWED_GOALS = (5, 7, 9)   # "First to" choices offered by the game menu
 DEFAULT_GOAL = 5
@@ -123,14 +126,7 @@ class PongConsumer(AsyncWebsocketConsumer):
             room['players_photo'][self.user_role] = self.profile_image
             # print(f"WebSocket connection accepted for {self.channel_name} as {self.user_role} in room {self.room_name}")
             if len(room['players']) == 2:
-                room['game_state'] = self.create_new_game_state(room['score_max'])
-                room['inputs'] = {'user1': None, 'user2': None}
-                room['game_state']['paddles']['user1']['name'] = room['players_name']['user1']
-                room['game_state']['paddles']['user2']['name'] = room['players_name']['user2']
-                room['game_state']['paddles']['user1']['photo'] = room['players_photo']['user1']
-                room['game_state']['paddles']['user2']['photo'] = room['players_photo']['user2']
-                room['game_loop_task'] = asyncio.create_task(self.game_loop(room))
-                # print(f"Game loop task created for room {self.room_name}")
+                self.start_match(room)
             else:
                 room['game_state']['status'] = 'waiting'
         else:
@@ -138,6 +134,35 @@ class PongConsumer(AsyncWebsocketConsumer):
             await self.close()
             return
         await self.send_game_state()
+
+    def start_match(self, room):
+        """A fresh match between the two players in the room (also used for a rematch)."""
+        room['matches'] = room.get('matches', 0) + 1
+        room['rematch'] = set()
+        room['game_state'] = self.create_new_game_state(room['score_max'])
+        room['game_state']['match'] = room['matches']
+        room['inputs'] = {'user1': None, 'user2': None}
+        for role in ('user1', 'user2'):
+            room['game_state']['paddles'][role]['name'] = room['players_name'][role]
+            room['game_state']['paddles'][role]['photo'] = room['players_photo'][role]
+        room['game_loop_task'] = asyncio.create_task(self.game_loop(room))
+
+    async def request_rematch(self, room):
+        """After a finished match each player can ask for another, while both are still here."""
+        state = room['game_state']
+        if state['status'] != 'finished' or len(room['players']) != 2:
+            return
+        room['rematch'].add(self.user_role)
+        state['rematch'] = sorted(room['rematch'])
+        self.start_rematch_if_agreed(room)
+        await self.send_game_state()
+
+    def start_rematch_if_agreed(self, room):
+        """Both asked, and the last result is saved (its rating change is on the card)."""
+        state = room['game_state']
+        if (state['status'] == 'finished' and 'ratings' in state
+                and len(room['rematch']) == 2 and len(room['players']) == 2):
+            self.start_match(room)
 
     def create_new_room(self, score_max=DEFAULT_GOAL):
         # The goal is fixed when the room is created; players cannot change it later.
@@ -147,6 +172,8 @@ class PongConsumer(AsyncWebsocketConsumer):
             'players_name': {},
             'players_photo': {},
             'score_max': score_max,
+            'matches': 0,
+            'rematch': set(),
             'inputs': {'user1': None, 'user2': None},
             'game_state': self.create_new_game_state(score_max)
         }
@@ -190,9 +217,12 @@ class PongConsumer(AsyncWebsocketConsumer):
                     await self.save_game_result(room, other, state['scores']['user1'], state['scores']['user2'],
                                                 state['ball']['fit_u1'], state['ball']['fit_u2'])
                 except Exception as e:
-                    print(f"Could not record forfeit in room {self.room_name}: {e}")
+                    logger.exception("Could not record forfeit in room %s: %s", self.room_name, e)
             elif state['status'] != 'finished':
                 state['status'] = 'quit'
+            else:
+                state['rematch'] = []
+                state['opponent_left'] = True   # no rematch possible any more
             if len(room['players']) == 0:
                 del self.rooms[self.room_name]
                 self.last_collision_user.pop(self.room_name, None)
@@ -223,6 +253,8 @@ class PongConsumer(AsyncWebsocketConsumer):
         if data.get('type') == 'paddle_input':
             direction = data.get('direction')
             room['inputs'][self.user_role] = direction if direction in ('up', 'down') else None
+        elif data.get('type') == 'rematch':
+            await self.request_rematch(room)
 
     async def send_game_state(self):
         room = self.rooms[self.room_name]
@@ -260,10 +292,16 @@ class PongConsumer(AsyncWebsocketConsumer):
 
     @sync_to_async
     def save_game_result(self, room, winner, user1_score, user2_score, fit_u1, fit_u2):
-        paddles = room['game_state']['paddles']
+        state = room['game_state']
+        paddles = state['paddles']
         name1, name2 = paddles['user1']['name'], paddles['user2']['name']
-        record_match(name1, name2, name1 if winner == 'user1' else name2,
-                     user1_score, user2_score, fit_u1, fit_u2)
+        game = record_match(name1, name2, name1 if winner == 'user1' else name2,
+                            user1_score, user2_score, fit_u1, fit_u2)
+        # Sent with the next state so each result card can show the rating change.
+        state['ratings'] = {
+            'user1': {'rating': game.player1_rating, 'delta': game.player1_delta},
+            'user2': {'rating': game.player2_rating, 'delta': game.player2_delta},
+        }
 
     async def game_loop(self, room):
         try:
@@ -286,12 +324,16 @@ class PongConsumer(AsyncWebsocketConsumer):
                     room['game_state']['status'] = 'finished'
                     await self.send_game_state()
                     await self.save_game_result(room, 'user2', room['game_state']['scores']['user1'], room['game_state']['scores']['user2'], room['game_state']['ball']['fit_u1'], room['game_state']['ball']['fit_u2'])
+                    self.start_rematch_if_agreed(room)   # both may have asked while it saved
+                    await self.send_game_state()
                     return
                 if room['game_state']['scores']['user1'] == room['game_state']['score_max']:
                     room['game_state']['winner'] = 'W1'
                     room['game_state']['status'] = 'finished'
                     await self.send_game_state()
                     await self.save_game_result(room, 'user1', room['game_state']['scores']['user1'], room['game_state']['scores']['user2'], room['game_state']['ball']['fit_u1'], room['game_state']['ball']['fit_u2'])
+                    self.start_rematch_if_agreed(room)   # both may have asked while it saved
+                    await self.send_game_state()
                     return
                 ball = room['game_state']['ball']
                 canvas = room['game_state']['canvas']
@@ -335,9 +377,9 @@ class PongConsumer(AsyncWebsocketConsumer):
                 await self.send_game_state()
                 await asyncio.sleep(1/60)  # 60 FPS
         except asyncio.CancelledError:
-            print(f"Game loop was cancelled for room {self.room_name}")
+            logger.debug("Game loop was cancelled for room %s", self.room_name)
         except Exception as e:
-            print(f"Error in game loop for room {self.room_name}: {e}")
+            logger.exception("Error in game loop for room %s: %s", self.room_name, e)
 
 
 # --------------------------------------->> Game end

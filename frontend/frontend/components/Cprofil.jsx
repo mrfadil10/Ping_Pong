@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import api from "../api";
 import { toast } from 'react-toastify';
 import "../style/Cprofil.css";
@@ -61,7 +61,8 @@ function Cprofil({ profile }) {
         return () => {
             cancelled = true;
         };
-    }, [activeTab, profile?.username]);
+        // Refetch only when the tab or the viewed player changes, not on every profile refresh.
+    }, [activeTab, profile?.username]); // eslint-disable-line react-hooks/exhaustive-deps
 
     if (!profile)
         return <PageSkeleton compact />;
@@ -142,15 +143,20 @@ function Cprofil({ profile }) {
                     {loadingTab && allfriends.length === 0 ? (
                         <p className="friendlist-empty">Loading friends...</p>
                     ) : allfriends.length > 0 ? (
-                        allfriends.map((friend) => (
-                            <Friends
-                                key={friend.id || friend.username}
-                                friendusername={friend.username}
-                                onRemoved={handleFriendRemoved}
-                            />
-                        ))
+                        <>
+                            {allfriends.map((friend) => (
+                                <Friends
+                                    key={friend.id || friend.username}
+                                    friendusername={friend.username}
+                                    onRemoved={handleFriendRemoved}
+                                />
+                            ))}
+                            {allfriends.length < 4 && (
+                                <p className="friendlist-hint">Find more players with the search at the top of the page.</p>
+                            )}
+                        </>
                     ) : (
-                        <p className="friendlist-empty">No friends added yet.</p>
+                        <p className="friendlist-empty">No friends yet. Find players with the search at the top of the page.</p>
                     )}
                 </div>
             )}

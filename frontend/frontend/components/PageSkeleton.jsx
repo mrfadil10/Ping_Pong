@@ -1,4 +1,3 @@
-import React from "react";
 
 function PageSkeleton({ compact = false }) {
   if (compact) {

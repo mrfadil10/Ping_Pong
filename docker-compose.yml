@@ -16,6 +16,7 @@ services:
       - ./frontend/package.json:/home/frontend/package.json
       - ./frontend/vite.config.js:/home/frontend/vite.config.js
       - ./frontend/index.html:/home/frontend/index.html
+      - ./frontend/eslint.config.js:/home/frontend/eslint.config.js
     restart: always
     networks:
       - mynetworks

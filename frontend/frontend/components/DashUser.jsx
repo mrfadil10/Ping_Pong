@@ -1,4 +1,3 @@
-import React from "react";
 import "../style/DashUser.css";
 import { useData } from '../DatasContext';
 import Avatar from "./Avatar";

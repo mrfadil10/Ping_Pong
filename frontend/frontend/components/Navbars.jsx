@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import Logo from '../assets/logo.svg';
 import profileIcon from '../assets/profile-logo.svg';
@@ -10,6 +10,8 @@ import settingsIcon from '../assets/Settings.svg';
 import logoutIcon from '../assets/logout.svg';
 import '../style/Navbar.css';
 import Logout from '../pages/Logout';
+import { MobileSearch, Notifications } from './topbar/TopBar';
+import useMediaQuery, { COMPACT } from './useMediaQuery';
 
 const navLinks = [
     { to: '/Profil', label: 'Profile', icon: profileIcon },
@@ -21,6 +23,7 @@ const navLinks = [
 
 function Navbars() {
     const [mobileOpen, setMobileOpen] = useState(false);
+    const compact = useMediaQuery(COMPACT);
     const location = useLocation();
     const navRef = useRef(null);
 
@@ -64,6 +67,8 @@ function Navbars() {
                     <span className="nav-mobile-title">{currentRoute ? currentRoute.label : (extraTitle || 'Ping Pong')}</span>
                 </div>
                 <div className="nav-mobile-actions">
+                {compact && <MobileSearch />}
+                {compact && <Notifications />}
                 {!onGameMenu && (
                     <NavLink to={PLAY.to} className="nav-play nav-play--compact" aria-label="Play">
                         <span className="nav-play-tri" aria-hidden="true" />

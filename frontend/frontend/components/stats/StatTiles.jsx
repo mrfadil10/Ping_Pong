@@ -1,14 +1,23 @@
-import { streakText } from "./usePlayerStats";
+import { placementText, streakText } from "./usePlayerStats";
 
 /** The headline numbers, computed from match history. */
 export default function StatTiles({ data, compact = false }) {
     const rate = data.win_rate;
     const tiles = [
-        { key: "games", label: "Games", value: data.games },
+        {
+            key: "rating",
+            label: "Rating",
+            value: data.rating ?? "–",
+            sub: data.ranked ? `Rank #${data.rank}` : `Unranked · ${placementText(data.placement_left)}`,
+            tone: data.ranked ? "rating" : "",
+        },
+    ];
+    if (!compact) tiles.push({ key: "games", label: "Games", value: data.games });
+    tiles.push(
         { key: "rate", label: "Win rate", value: rate == null ? "–" : `${Math.round(rate)}%`, sub: data.games ? `${data.wins} W · ${data.losses} L` : "No games yet" },
         { key: "streak", label: "Current streak", value: streakText(data.current_streak), tone: data.current_streak?.type === "W" ? "win" : data.current_streak ? "loss" : "" },
         { key: "best", label: "Best win streak", value: data.best_win_streak },
-    ];
+    );
     if (!compact) {
         tiles.push({
             key: "points",

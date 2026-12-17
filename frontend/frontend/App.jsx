@@ -1,11 +1,9 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "./App.css";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import Login from "./pages/Login";
 import Profil from "./pages/Profil";
 import Home from "./pages/Home";
-import Logout from "./pages/Logout";
 import NotFound from "./pages/NotFound";
 import UserProfil from "./pages/UserProfil";
 import Settings from "./pages/Settings";
@@ -21,9 +19,7 @@ import Game_Pages from './pages/game/GamePages/firstPage';
 import Locale_Game from './pages/game/GamePages/localeGame';
 import Solo_Game from './pages/game/GamePages/soloGame';
 import Online_Game from './pages/game/GamePages/onlineGame';
-import Show from './pages/game/GamePages/tournament/show';
-import TournamentSetup from './pages/game/GamePages/tournament/TournamentSetup';
-import Tournament from './pages/game/GamePages/tournament/tournament';
+import TournamentPage from './pages/game/GamePages/tournament/TournamentPage';
 import Stats from './pages/Stats';
 import GameInvite from "./pages/idryab/GameInvite/gameInvite";
 // Game
@@ -31,10 +27,13 @@ import GameInvite from "./pages/idryab/GameInvite/gameInvite";
 //import DatasContext
 import { DatasProvider } from './DatasContext'
 import TopBar from './components/topbar/TopBar'
+import useMediaQuery, { COMPACT } from './components/useMediaQuery';
 import { useShowsNav } from './components/useShowsNav'
 
+// Wide screens get the top bar; phones get its search and bell inside the nav bar instead.
 function TopBarSlot() {
-  return useShowsNav() ? <TopBar /> : null;
+  const compact = useMediaQuery(COMPACT);
+  return useShowsNav() && !compact ? <TopBar /> : null;
 }
 
 
@@ -79,9 +78,9 @@ function App() {
             <Route path="/randomlyGame" element={<ProtectedRoute><Online_Game /></ProtectedRoute>} />
             <Route path="/game" element={<ProtectedRoute><Game_Pages /></ProtectedRoute>} />
             {/* Game Tournament */}
-            <Route path="/tournamentSetup" element={<ProtectedRoute><TournamentSetup /></ProtectedRoute>} />
-            <Route path="/show" element={<ProtectedRoute><Show/></ProtectedRoute>} />
-            <Route path="/tournament" element={<ProtectedRoute><Tournament /></ProtectedRoute>} />
+            <Route path="/tournament" element={<ProtectedRoute><TournamentPage /></ProtectedRoute>} />
+            <Route path="/tournamentSetup" element={<Navigate to="/tournament" replace />} />
+            <Route path="/show" element={<Navigate to="/tournament" replace />} />
             {/* Game Bonus */}
             <Route path="/Stats" element={<ProtectedRoute><Stats /></ProtectedRoute>} />
             <Route path="/Stats/:username" element={<ProtectedRoute><Stats /></ProtectedRoute>} />

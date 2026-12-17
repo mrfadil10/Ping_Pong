@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import api from "../api"
-import { Navigate, useNavigate } from "react-router-dom"
+import { useNavigate } from "react-router-dom"
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import "../style/RestoreAccount.css"
@@ -25,7 +25,7 @@ function RestoreAccount()
             });
             setSuccess('Your account has been restored.');
             navigate("/");
-          } catch (err) {
+          } catch {
             setError('There was an error restoring your account.');
           } finally {
             setLoading(false);

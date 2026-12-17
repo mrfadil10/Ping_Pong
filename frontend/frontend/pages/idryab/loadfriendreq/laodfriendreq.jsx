@@ -1,5 +1,5 @@
 
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import Friendreq from './friendreq';
 import { useData } from '../../../DatasContext';
 
@@ -13,7 +13,7 @@ function LoadFriendreq({ className = "" }) {
         if (loadNotifications) {
             loadNotifications();
         }
-    }, []);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps -- load once when the panel opens
 
     const handleHandled = (username) => {
         if (setNotifications) {

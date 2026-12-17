@@ -1,10 +1,9 @@
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import axios from "axios";
 import api from "../api"
-import { Navigate, useNavigate } from "react-router-dom"
+import { useNavigate } from "react-router-dom"
 import "../style/Login.css"
 import { markSignedIn } from "../auth"
-import LoadingIndicator from "../components/LoadingIndicator"
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Register from "../pages/Register"
@@ -29,7 +28,6 @@ function Login() {
   const navigate = useNavigate();
   const [usernameError, setUsernameError] = useState(false);
   const [passwordError, setPasswordError] = useState(false);
-  const [error, setError] = useState("");
   const [showRegister, setShowRegister] = useState(false);
   const [showLogin, setShowLogin] = useState(true);
   const [code, setCode] = useState("");
@@ -103,7 +101,7 @@ function Login() {
 
     const verifyCode = () => {
       axios.post(`https://${window.location.hostname}/api/verify_code/`, { username, code })
-          .then(response => {
+          .then(() => {
               markSignedIn(); // the session cookies were set by the response
               toast.success("Login success!");
               navigate("/Profil")
@@ -152,12 +150,11 @@ function Login() {
                       <h4>Login</h4>
                     </button>
                   </h4>
-                  {error && <p className="error-message">{error}</p>}
                   {loading && <div className="spinner"></div>}
 
                   <div className="too_low">
                     <div className="sign">
-                      <h4>Don't have an account?</h4>
+                      <h4>Don’t have an account?</h4>
                       <h4>
                         <button onClick={handleSignOutClick}>Sign up</button>
                       </h4>

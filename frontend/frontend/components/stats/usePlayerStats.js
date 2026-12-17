@@ -31,3 +31,15 @@ export function shortDate(iso) {
     const d = new Date(iso);
     return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
+
+/** "2 more matches to get ranked" for a player still in placement. */
+export function placementText(left) {
+    if (!left) return "ranked after this match";
+    return `${left} more ${left === 1 ? "match" : "matches"} to get ranked`;
+}
+
+/** "+18" / "−7" for a rating change. */
+export function signed(n) {
+    if (n == null) return "";
+    return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "±0";
+}

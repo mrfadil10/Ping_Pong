@@ -1,4 +1,3 @@
-import React from "react";
 import { useLogout } from "./useLogout";
 import "react-toastify/dist/ReactToastify.css";
 

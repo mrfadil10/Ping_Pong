@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import api from "../api";
 import { toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import "../style/Leaderboard.css";
 import Avatar from "../components/Avatar";
+import { placementText } from "../components/stats/usePlayerStats";
 
 const PODIUM_ORDER = [1, 0, 2]; // 2nd, 1st, 3rd from left to right
 
@@ -21,18 +22,19 @@ function Crown() {
     );
 }
 
-function PodiumSpot({ user, rank, isMe }) {
+// `place` is the podium step (1-3); `rank` is the shown rank, which players on the same rating share.
+function PodiumSpot({ user, place, rank, isMe }) {
     const rate = winRate(user);
     return (
-        <li className={`lb-spot is-${rank}${isMe ? " is-me" : ""}`}>
+        <li className={`lb-spot is-${place}${isMe ? " is-me" : ""}`}>
             <div className="lb-spot-player">
-                {rank === 1 && <Crown />}
+                {place === 1 && <Crown />}
                 <Link to={`/friend_profile/${user.username}`} className="lb-spot-avatar" aria-label={`${user.username}'s profile`}>
                     <Avatar src={user.profile_image} name={user.username} />
                 </Link>
                 <Link to={`/friend_profile/${user.username}`} className="lb-spot-name">{user.username}</Link>
                 {isMe && <span className="lb-you">You</span>}
-                <div className="lb-spot-score"><strong>{user.score}</strong> pts</div>
+                <div className="lb-spot-score"><strong>{user.rating}</strong> rating</div>
                 <div className="lb-spot-meta">
                     Lv {user.level} · {rate === null ? "no games" : `${rate}% wins`}
                 </div>
@@ -69,9 +71,11 @@ function LBoard() {
             });
     };
 
-    const myIndex = me ? users.findIndex((u) => u.username === me) : -1;
-    const podium = users.slice(0, 3);
-    const rest = users.slice(3);
+    const mine = me ? users.find((u) => u.username === me) : null;
+    const ranked = users.filter((u) => u.ranked);
+    const placing = users.filter((u) => !u.ranked);
+    const podium = ranked.slice(0, 3);
+    const rest = ranked.slice(3);
 
     return (
         <div className="leaderboard_all">
@@ -80,16 +84,23 @@ function LBoard() {
                     <div>
                         <h1 className="lb-title">Leaderboard</h1>
                         {status === "ready" && users.length > 0 && (
-                            <p className="lb-sub">{users.length} {users.length === 1 ? "player" : "players"} · ranked by score</p>
+                            <p className="lb-sub">
+                                {ranked.length} ranked {ranked.length === 1 ? "player" : "players"} · Elo rating, ranked after 3 matches
+                            </p>
                         )}
                     </div>
-                    {myIndex >= 0 && (
+                    {mine && (mine.ranked ? (
                         <div className="lb-mine">
                             <span>Your rank</span>
-                            <strong>#{myIndex + 1}</strong>
-                            <span className="lb-mine-score">{users[myIndex].score} pts</span>
+                            <strong>#{mine.rank}</strong>
+                            <span className="lb-mine-score">{mine.rating} rating</span>
                         </div>
-                    )}
+                    ) : (
+                        <div className="lb-mine is-placing">
+                            <span>Unranked</span>
+                            <span className="lb-mine-score">{placementText(mine.placement_left)}</span>
+                        </div>
+                    ))}
                 </header>
 
                 {status === "loading" && (
@@ -100,21 +111,21 @@ function LBoard() {
                 )}
                 {status === "error" && (
                     <div className="lb-state" role="alert">
-                        <p className="lb-state-title">Couldn't load the leaderboard</p>
+                        <p className="lb-state-title">Couldn’t load the leaderboard</p>
                         <button type="button" className="lb-retry" onClick={() => { setStatus("loading"); getLeaderboard(); }}>Try again</button>
                     </div>
                 )}
-                {status === "ready" && users.length === 0 && (
+                {status === "ready" && ranked.length === 0 && (
                     <div className="lb-state">
                         <p className="lb-state-title">No ranked players yet</p>
-                        <p>Finish a match and you'll show up here.</p>
+                        <p>Players are ranked after their first 3 matches.</p>
                     </div>
                 )}
 
                 {podium.length > 0 && (
                     <ol className="lb-podium" aria-label="Top three">
                         {PODIUM_ORDER.filter((i) => podium[i]).map((i) => (
-                            <PodiumSpot key={podium[i].username} user={podium[i]} rank={i + 1} isMe={podium[i].username === me} />
+                            <PodiumSpot key={podium[i].username} user={podium[i]} place={i + 1} rank={podium[i].rank} isMe={podium[i].username === me} />
                         ))}
                     </ol>
                 )}
@@ -127,10 +138,10 @@ function LBoard() {
                             <span role="columnheader" className="lb-col-level">Level</span>
                             <span role="columnheader" className="lb-col-wl">W / L</span>
                             <span role="columnheader" className="lb-col-rate">Win rate</span>
-                            <span role="columnheader" className="lb-col-score">Score</span>
+                            <span role="columnheader" className="lb-col-score">Rating</span>
                         </div>
-                        {rest.map((user, i) => {
-                            const rank = i + 4;
+                        {rest.map((user) => {
+                            const rank = user.rank;
                             const rate = winRate(user);
                             const isMe = user.username === me;
                             return (
@@ -151,11 +162,27 @@ function LBoard() {
                                             </span>
                                         )}
                                     </span>
-                                    <span role="cell" className="lb-col-score">{user.score}</span>
+                                    <span role="cell" className="lb-col-score">{user.rating}</span>
                                 </div>
                             );
                         })}
                     </div>
+                )}
+
+                {placing.length > 0 && (
+                    <section className="lb-placing" aria-labelledby="lb-placing-title">
+                        <h2 id="lb-placing-title">In placement</h2>
+                        <p>Ranked after 3 finished matches.</p>
+                        <ul>
+                            {placing.map((user) => (
+                                <li key={user.username} className={user.username === me ? "is-me" : ""}>
+                                    <Avatar src={user.profile_image} name={user.username} className="lb-avatar" />
+                                    <Link to={`/friend_profile/${user.username}`} className="lb-name">{user.username}</Link>
+                                    <span className="lb-placing-left">{user.games}/3 played</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
                 )}
             </div>
         </div>

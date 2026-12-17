@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npx eslint --max-warnings 0 frontend
+      - name: Build
+        # The app's source is frontend/frontend; the Docker image copies it to src/, where index.html expects it.
+        run: |
+          ln -s frontend src
+          npm run build
+
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: pingpong
+          POSTGRES_USER: pingpong
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pingpong"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DJANGO_SECRET_KEY: ci-only-not-a-secret
+      VITE_DATABASE_ENGINE: django.db.backends.postgresql
+      VITE_DATABASE_NAME: pingpong
+      VITE_DATABASE_USER: pingpong
+      VITE_DATABASE_PASSWORD: ci-only-password
+      VITE_DATABASE_HOST: localhost
+      VITE_DATABASE_PORT: "5432"
+      REDIS_HOST: localhost
+    defaults:
+      run:
+        working-directory: backend/dg_registration/dg_volume
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/dg_registration/requirements.txt
+      - run: pip install -r ../requirements.txt
+      - name: Django checks
+        run: python manage.py check
+      - name: Migrations are up to date
+        run: python manage.py makemigrations --check --dry-run
+      - name: Tests
+        run: python manage.py test pages --noinput

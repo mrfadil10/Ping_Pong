@@ -1,4 +1,3 @@
-import React from 'react';
 import './msgCards.css';
 import Avatar from "../../../components/Avatar";
 

@@ -1,4 +1,3 @@
-import React from 'react';
 import { courtTheme, drawCourt, drawPaddle, drawBall } from '../court';
 import './../GameCss/App.css';
 import { useState, useEffect, useRef } from 'react';
@@ -7,7 +6,7 @@ import api from "../../../api";
 import WinComp from '../components/WinComp'
 import MatchResult from '../components/MatchResult'
 import LoseComp from '../components/LoseComp'
-import useWebSocket, { ReadyState } from "react-use-websocket";
+import useWebSocket from "react-use-websocket";
 import { useData } from '../../../DatasContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -28,9 +27,6 @@ const OnlineGame = () => {
     const [winner, setWinner] = useState();
     const table_color = color || "#000";
     const theme = courtTheme(table_color);
-    let white = "#fff";
-    if (table_color == "white")
-        white = "#000";
     const canvasRef = useRef(null);
     const ballTrailRef = useRef([]);
     // const [socket, setSocket] = useState(null);
@@ -45,28 +41,22 @@ const OnlineGame = () => {
         status: 'waiting', // waiting, running, finished
         winner: 'none'
     });
-    const [readyToPlay, setReadyToPlay] = useState(false);
 
     const [username, setUsername] = useState(null);
-    const [image, setImage] = useState("");
     const [user, setUser] = useState(null);
     //======================== Check user if authed, then fetch the profile ========================
-    const [data, setData] = useState(null);
     
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
   
     const getUserProfile = async () => {
         try {
         const res = await api.get( `https://${window.location.hostname}/api/user/profile/`);
         setUsername(res.data.username);
         setUser(res.data);
-        setImage(res.data.profile_image);
         } catch { toast.error("Couldn't load your profile."); }
     };
   
     useEffect(() => {
       if (isSignedIn()) {
-        setIsAuthenticated(true);
         getUserProfile();
       }
     }, []);
@@ -79,14 +69,6 @@ const OnlineGame = () => {
         wsUrl = `wss://${window.location.hostname}/api/ws/pong/${roomSegment}/?goal=${encodeURIComponent(round || 5)}`;
     }
         const { readyState, sendJsonMessage } = useWebSocket(wsUrl, {
-        onOpen: () => {
-                setReadyToPlay(true);
-            },
-            onClose: () => {
-            // console.log("WebSocket connection closed!");
-            console.log("");
-        },
-        
         onMessage: (e) => {
             const data = JSON.parse(e.data);
             // console.log('data', data);
@@ -94,7 +76,6 @@ const OnlineGame = () => {
                 ...prevState,
                 ...data,
             }));
-            setData(data);
             // If the server has determined the final score_max, update the score_max state
             if (data.score_max) {
                 setScoreMax(data.score_max);
@@ -102,10 +83,17 @@ const OnlineGame = () => {
         }
         }
     );
-    // setSocket(readyState);
-
+    // A rematch arrives as a new match number: forget the last result.
+    const matchNo = gameState.match;
     useEffect(() => {
-        renderGame();
+        setWinner(undefined);
+        ballTrailRef.current = [];
+    }, [matchNo]);
+
+    // Redraw whenever the server sends a new state (renderGame reads the latest render's values).
+    const renderRef = useRef(null);
+    useEffect(() => {
+        renderRef.current?.();
     }, [gameState]);
 
     // Sounds come from changes in the server's state: a flipped velocity is a bounce.
@@ -131,19 +119,10 @@ const OnlineGame = () => {
                 .catch(() => {});
         }, 1200);
         return () => clearTimeout(t);
-    }, [winner]);
+    }, [winner, username]);
 
 
-    const infos = {
-        net_x: 0,
-        net_y: 0,
-        net_width: 2,
-        net_height: 10,
-        net_color: white,
-        paddles_color: "#bc79dc",
-        ball_color: "#bc79dc",
-        ball_shasow_color: "#beaeb1",
-    };
+
 
 
 
@@ -172,6 +151,7 @@ const OnlineGame = () => {
         drawPaddle(ctx, 5, gameState.paddles.user1.y, 10, gameState.paddles.user1.height, theme.p1, theme);
         drawPaddle(ctx, canvas.width - 15, gameState.paddles.user2.y, 10, gameState.paddles.user2.height, theme.p2, theme);
     };
+    renderRef.current = renderGame;
 
     useEffect(() => {
         if (winner) return;
@@ -187,10 +167,30 @@ const OnlineGame = () => {
     // After a result: random matches can queue again with the same goal (a fresh page, so a
     // fresh socket); matches between friends go back to the menu.
     const invited = Boolean(sender || receiver);
+    const myRole = gameState.paddles.user1.name === username ? 'user1' : 'user2';
+    const otherRole = myRole === 'user1' ? 'user2' : 'user1';
+    const opponent = gameState.paddles[otherRole]?.name || 'Your opponent';
+
+    // Rematch: both players ask; the server starts it once both have (see PongConsumer).
+    const asked = gameState.rematch || [];
+    const iAsked = asked.includes(myRole);
+    const theyAsked = asked.includes(otherRole);
+    const canRematch = gameState.status === 'finished' && !gameState.opponent_left;
+    const rematchNote = gameState.opponent_left ? `${opponent} left, so a rematch isn't possible.`
+        : theyAsked && !iAsked ? `${opponent} wants a rematch.`
+        : iAsked ? `Waiting for ${opponent} to accept…` : undefined;
     const resultActions = [
-        ...(invited ? [] : [{ label: "Find new match", primary: true, onClick: () => navigate('/randomlyGame', { state: location.state }) }]),
-        { label: "Game menu", primary: invited, onClick: () => navigate('/game') },
+        ...(canRematch ? [{
+            label: iAsked ? "Rematch requested" : theyAsked ? "Accept rematch" : "Rematch",
+            primary: true, disabled: iAsked,
+            onClick: () => sendJsonMessage({ type: 'rematch' }),
+        }] : []),
+        ...(invited ? [] : [{ label: "Find new match", primary: !canRematch, onClick: () => navigate('/randomlyGame', { state: location.state }) }]),
+        { label: "Game menu", primary: invited && !canRematch, onClick: () => navigate('/game') },
     ];
+
+    // Sent by the server once the result is saved: the rating change for each side.
+    const myRating = gameState.ratings?.[myRole];
 
     const cancelled = gameState.status === 'quit' && !winner
         && gameState.scores.user1 != score_max && gameState.scores.user2 != score_max;
@@ -282,7 +282,9 @@ const OnlineGame = () => {
         return () => clearInterval(interval);
     }, []);
 
-    if (gameState.status === 'waiting') {
+    // Between a match and its rematch the server says "waiting" too; keep the table on screen.
+    const rematchStarting = gameState.status === 'waiting' && gameState.match > 1;
+    if (gameState.status === 'waiting' && !rematchStarting) {
         return (
             <>
                 <div className="waiting-container">
@@ -307,8 +309,8 @@ const OnlineGame = () => {
                         {cancelled && <MatchResult outcome="neutral" obj={user || { username }} title="Cancelled"
                             kicker="Your opponent left before the start" note="No result was recorded. Back to the game menu…" />}
                         {winner && (winner === username
-                            ? <WinComp obj={user} text={"YOU WIN"} kicker="Your opponent left the match" actions={resultActions} />
-                            : <LoseComp obj={user} text={"YOU LOSE"} kicker="You left the match" actions={resultActions} />)}
+                            ? <WinComp obj={user} rating={myRating} text={"YOU WIN"} kicker="Your opponent left the match" actions={resultActions} />
+                            : <LoseComp obj={user} rating={myRating} text={"YOU LOSE"} kicker="You left the match" actions={resultActions} />)}
                     </div>
                 </div>
             </>
@@ -323,7 +325,7 @@ const OnlineGame = () => {
             ? [gameState.scores.user2, gameState.scores.user1]
             : [gameState.scores.user1, gameState.scores.user2];
         const isServingPause =
-            gameState.status === 'running' &&
+            (gameState.status === 'running' || rematchStarting) &&
             gameState.ball.x === 400 &&
             gameState.ball.y === 250 &&
             gameState.scores.user1 === 0 &&
@@ -333,8 +335,8 @@ const OnlineGame = () => {
                 {winner && (
                     <div className='winlose'>
                         {winner === username
-                            ? <WinComp obj={user} text={"YOU WIN"} score={myScore} actions={resultActions} />
-                            : <LoseComp obj={user} text={"YOU LOSE"} score={myScore} actions={resultActions} />}
+                            ? <WinComp obj={user} rating={myRating} text={"YOU WIN"} score={myScore} note={rematchNote} actions={resultActions} />
+                            : <LoseComp obj={user} rating={myRating} text={"YOU LOSE"} score={myScore} note={rematchNote} actions={resultActions} />}
                     </div>
                 )}
                 <div className="pong-game-container">
@@ -345,7 +347,7 @@ const OnlineGame = () => {
                     <MatchHud goal={gameState?.score_max} controls={[{ who: "You", keys: ["↑", "↓"] }]} confirmLeave="Leaving now counts as a forfeit. Leave the match?" />
                     <div className="game-container">
                         <canvas ref={canvasRef} width="800" height="500" id="pong"></canvas>
-                        {isServingPause && <div className="ready-banner">GET READY!</div>}
+                        {isServingPause && <div className="ready-banner">{gameState.match > 1 ? `REMATCH ${gameState.match - 1}` : "GET READY!"}</div>}
                         <TouchPad groups={[{ label: null, name: "Move paddle", onHold: (dir, down) => setTouchKey(dir === "up" ? 'ArrowUp' : 'ArrowDown', down) }]} />
                     </div>
                 </div>

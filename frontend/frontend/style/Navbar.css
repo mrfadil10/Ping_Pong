@@ -198,19 +198,22 @@
     }
 
     .nav-mobile-bar {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 8px;
         width: 100%;
         height: 60px;
-        padding: 0 16px;
+        padding: 0 12px;
         box-sizing: border-box;
     }
 
     .nav-mobile-brand {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
+        flex: 1 1 auto;
         min-width: 0;
     }
 
@@ -407,7 +410,20 @@
 .nav-mobile-actions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    flex: none;
+    gap: 6px;
+}
+
+/* Narrow phones: the page title needs the room more than the logo does; on the
+   narrowest, neither fits next to the buttons, so the logo stays. */
+@media (max-width: 420px) {
+    .nav-mobile-brand .mobile-logo { display: none; }
+    .nav-mobile-title { font-size: 13px; letter-spacing: 0.06em; }
+    .navbars .nav-play--compact { padding: 0 12px; }
+}
+@media (max-width: 350px) {
+    .nav-mobile-brand .mobile-logo { display: block; width: 34px; height: 34px; }
+    .nav-mobile-title { display: none; }
 }
 
 .navbars .nav-play--compact {

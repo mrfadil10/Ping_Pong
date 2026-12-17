@@ -77,10 +77,10 @@ function TopPlayers({ players }) {
                     const games = (p.wins || 0) + (p.loss || 0);
                     return (
                         <li key={p.username} className={`hm-podium-spot is-${i + 1}`}>
-                            <span className="hm-podium-rank" aria-label={`Rank ${i + 1}`}>{i + 1}</span>
+                            <span className="hm-podium-rank" aria-label={`Rank ${p.rank}`}>{p.rank}</span>
                             <Avatar src={p.profile_image} name={p.username} className="hm-podium-avatar" />
                             <span className="hm-podium-name">{p.username}</span>
-                            <span className="hm-podium-score"><strong>{p.score}</strong> pts</span>
+                            <span className="hm-podium-score"><strong>{p.rating}</strong> rating</span>
                             <span className="hm-podium-meta">
                                 Lv {p.level}{games ? ` · ${Math.round((p.wins / games) * 100)}% wins` : ""}
                             </span>

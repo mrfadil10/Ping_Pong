@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { announceNewBadges } from "../components/badgeToasts";
 import api from "../api";
 import { toast } from 'react-toastify';
@@ -7,6 +7,7 @@ import "../style/Profil.css";
 import Cprofil from "../components/Cprofil";
 import MatchHistory from "../components/MatchHistory";
 import Achievement from "../components/Achievement";
+import StatsSnapshot from "../components/stats/StatsSnapshot";
 import PageSkeleton from "../components/PageSkeleton";
 import { useData } from '../DatasContext';
 
@@ -27,7 +28,7 @@ function Profil() {
     useEffect(() => {
         setIsAuthenticated(true);
         getUserProfile();
-    }, []);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps -- load once when the page opens
 
     if (!user)
         return <PageSkeleton />;
@@ -39,6 +40,7 @@ function Profil() {
                     <div className="userss"><Cprofil profile={user} /></div>
                     <div className="AS">
                         <div className="Achievement"><Achievement profile={user} /></div>
+                        <StatsSnapshot username={user.username} me={user.username} />
                     </div>
                 </div>
                 <div className="histo_down">

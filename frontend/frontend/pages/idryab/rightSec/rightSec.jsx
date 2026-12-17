@@ -99,7 +99,8 @@ const RightSec = ({ messages, selecteduser, setPage, page, onBlockChange }) => {
     if (page <= 2) {
       scrollToBottom();
     }
-  }, [messages]);
+    // Only new messages scroll down; loading older pages (page > 2) keeps the reader's place.
+  }, [messages]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [open, setOpen] = useState(false);
   let menuRef = useRef(null);

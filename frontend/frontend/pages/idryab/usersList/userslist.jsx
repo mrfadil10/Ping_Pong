@@ -59,28 +59,27 @@ const Users = () => {
     const fetchUsers = async () => {
       try {
         const response = await api.get(`https://${window.location.hostname}/api/users/`)
-        setUsers((prev) => {
+        setUsers(() => {
           const fetched = Array.isArray(response.data) ? response.data : [];
           if (selecteduser?.username && !fetched.some((u) => u.username === selecteduser.username)) {
             return [selecteduser, ...fetched];
           }
           return fetched;
         });
-      } catch (error) {
+      } catch {
         toast.error("Error fetching friends list");
       }
     };
     fetchUsers();
-  }, [datas]);
+    // Refresh the list when a message arrives; the open conversation is kept in it.
+  }, [datas]); // eslint-disable-line react-hooks/exhaustive-deps
   
 
 //====================================== Just Test Code ================================================================
   //This was just a test code but I developed it, so maybe I'll keep it. (fetch the previouss messages from Database with paginator)
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(false);
 
   const fetchMessages = async (selectedusername) => {
-    setLoading(true);
     try {
         const response = await api.get(`https://${window.location.hostname}/api/loadmessages/?user1=${userObj.username}&user2=${selectedusername}&page=${page}`);
         response.data.results.reverse();
@@ -90,7 +89,6 @@ const Users = () => {
       // console.log('No more messages available');
       console.log("");
     }
-    setLoading(false);
   };
 
 //====================================== End Test Code =================================================================
@@ -155,7 +153,7 @@ const Users = () => {
       // UnreadedMessages(users, datas[0]?.senderName);//call the UnreadedMessages
       setDatas([]);//clear real-time data (messages)
     }
-  }, [datas]);
+  }, [datas, setDatas]);
   
 //==============================================================================================================================================================================
 
@@ -184,7 +182,7 @@ useEffect(() =>{
   {
     fetchMessages(selecteduser.username);
   }
-}, [page, selecteduser]);
+}, [page, selecteduser]); // eslint-disable-line react-hooks/exhaustive-deps -- fetchMessages reads the same page
   return (
     <div className="chat-section">
       <div className='left-section'>

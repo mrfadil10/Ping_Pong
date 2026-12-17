@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import Avatar from "../../../components/Avatar";
 import { championBadge } from "../../../components/achievements";
+import { signed } from "../../../components/stats/usePlayerStats";
 import "./MatchResult.css";
 
 // "WINNER IS PLAYER 2" -> "Player 2", "The Winner Is: sam" -> "sam"
@@ -17,10 +18,11 @@ function nameFromText(text) {
  *  outcome   "win" | "lose" (from the viewer's side), or "neutral" for a cancelled match
  *  obj       the viewer's profile, or null for local / tournament matches
  *  score     optional [viewer or player 1, opponent or player 2]
+ *  rating    optional { rating, delta }: the viewer's new rating after a ranked match
  *  kicker, title, note, duration: optional overrides
- *  actions   optional [{ label, onClick, primary }]: shown instead of the auto-return countdown
+ *  actions   optional [{ label, onClick, primary, disabled }]: shown instead of the auto-return countdown
  */
-export default function MatchResult({ outcome = "win", obj, text, score, kicker, title, note, duration = 3000, actions }) {
+export default function MatchResult({ outcome = "win", obj, text, score, rating, kicker, title, note, duration = 3000, actions }) {
     const firstAction = useRef(null);
     const hasActions = Array.isArray(actions) && actions.length > 0;
     useEffect(() => { firstAction.current?.focus(); }, [hasActions]);
@@ -53,12 +55,21 @@ export default function MatchResult({ outcome = "win", obj, text, score, kicker,
                 </div>
             )}
 
+            {rating && rating.delta != null && (
+                <p className="mr-rating">
+                    Rating <strong>{rating.rating}</strong>
+                    <span className={`mr-delta ${rating.delta > 0 ? "is-up" : rating.delta < 0 ? "is-down" : ""}`}>
+                        {signed(rating.delta)}
+                    </span>
+                </p>
+            )}
+
             {hasActions ? (
                 <>
                     {note && <p className="mr-note">{note}</p>}
                     <div className="mr-actions">
-                        {actions.map(({ label, onClick, primary }, i) => (
-                            <button key={label} type="button" ref={i === 0 ? firstAction : undefined}
+                        {actions.map(({ label, onClick, primary, disabled }, i) => (
+                            <button key={i} type="button" ref={i === 0 ? firstAction : undefined} disabled={disabled}
                                 className={`mr-action${primary ? " is-primary" : ""}`} onClick={onClick}>
                                 {label}
                             </button>

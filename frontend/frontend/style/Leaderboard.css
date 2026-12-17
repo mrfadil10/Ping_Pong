@@ -291,3 +291,48 @@
     color: var(--accent-cyan); font-family: var(--font-sans); font-size: 14px; letter-spacing: .1em; text-transform: uppercase;
 }
 .lb-retry:hover { background: var(--surface-tint-hover); }
+
+/* Players still playing their first matches */
+.lb-mine.is-placing{ border-color: rgba(142, 164, 200, 0.45); align-items: center; }
+.lb-mine.is-placing > span:first-child{
+    font-family: var(--font-display);
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+.lb-placing{
+    margin-top: 32px;
+}
+.lb-placing h2{
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 16px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+}
+.lb-placing > p{
+    margin: 4px 0 14px;
+    color: var(--text-secondary);
+}
+.lb-placing ul{
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+}
+.lb-placing li{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface-card);
+    clip-path: var(--cyber-clip-sm);
+    min-width: 0;
+}
+.lb-placing li.is-me{ box-shadow: inset 0 0 0 1px rgba(252, 238, 10, 0.5); }
+.lb-placing .lb-name{ flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-placing-left{ flex: none; color: var(--text-secondary); font-size: 14px; }
+.lb-placing .lb-avatar{ flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }

@@ -1,7 +1,8 @@
 import FriendsList from '../components/FriendsList';
 import { useNavigate } from 'react-router-dom';
-import Tour from './tournament/TournamentSetup';
-import React, { useState } from 'react';
+import { currentIndex, loadTournament } from './tournament/bracket';
+import { useState } from 'react';
+import { BOT_LEVELS, saveBotLevel, savedBotLevel } from '../useLocalPong';
 import '../GameCss/game.css';
 import '../../../App.css';
 import { useData } from '../../../DatasContext';
@@ -17,28 +18,28 @@ function Game() {
 	const {color, setColor} = useData();
 	const {round, setRound} = useData();
 
+	const [botLevel, setBotLevel] = useState(savedBotLevel);
+	const pickBotLevel = (level) => { setBotLevel(level); saveBotLevel(level); };
+
 	const navigate = useNavigate();
 	const [isFriendsListOpen, setIsFriendsListOpen] = useState(false);
 
-	const [isOpenSearch, setIsOpenSearch] = useState(false);
-	const [isVisibleSearch, setIsVisibleSearch] = useState(false);
+	// A tournament in progress in this tab can be resumed from here.
+	const [tournament] = useState(loadTournament);
+	const resumable = tournament && currentIndex(tournament) >= 0;
 
 
     const handleFriendsClick = () => {
         setMode('friends');
         setIsFriendsListOpen(true);
     };
-	const handleToggleSearch = () => {
-		setIsVisibleSearch(!isVisibleSearch);
-		setIsOpenSearch(true);
-	};
 	
 
 
 	const handleStartGame = () => {
         switch(mode) {
             case 'solo':
-                navigate('/soloGame', {state: {color: color, round: round}});
+                navigate('/soloGame', {state: {color: color, round: round, level: botLevel}});
                 break;
 			case 'local':
                 navigate('/localeGame', {state: {color: color, round: round}});
@@ -48,9 +49,6 @@ function Game() {
                 break;
             case 'random':
                 navigate('/randomlyGame', {state: {color: color, round: round}});
-                break;
-            case 'tournaments':
-                navigate('/tournamentSetup', {state: {color: color, round: round}});
                 break;
         }
     };
@@ -89,6 +87,20 @@ function Game() {
 				</div>
 			</section>
 
+			{mode === 'solo' && (
+				<section className="gs-section" aria-labelledby="gs-bot">
+					<h2 id="gs-bot" className="gs-label">Bot</h2>
+					<div className="gs-goals gs-levels" role="radiogroup" aria-label="Bot level">
+						{Object.entries(BOT_LEVELS).map(([id, lv]) => (
+							<button key={id} type="button" role="radio" aria-checked={botLevel === id}
+								className={`gs-goal${botLevel === id ? ' is-active' : ''}`} onClick={() => pickBotLevel(id)}>
+								{lv.label}
+							</button>
+						))}
+					</div>
+				</section>
+			)}
+
 			<section className="gs-section" aria-labelledby="gs-table">
 				<h2 id="gs-table" className="gs-label">Table</h2>
 				<div className="gs-tables" role="radiogroup" aria-label="Table color">
@@ -116,20 +128,11 @@ function Game() {
 
 			<div className="gs-actions">
 				<button type="button" className='start-game gs-start' onClick={handleStartGame}>Start match</button>
-				<button type="button" className='gs-secondary' onClick={handleToggleSearch}>
-					Set up a tournament instead
+				<button type="button" className='gs-secondary' onClick={() => navigate('/tournament')}>
+					{resumable ? `Resume your tournament (match ${currentIndex(tournament) + 1} of 7)` : 'Set up a tournament instead'}
 				</button>
 			</div>
 		</div>
-
-		{isVisibleSearch && (
-            <Tour
-			isOpen={isOpenSearch}
-			onClose={() => {
-				setIsOpenSearch(false);
-				setIsVisibleSearch(false);
-			}}
-		/>)}
 
 		{isFriendsListOpen && (
             <FriendsList isOpen={isFriendsListOpen} onClose={() => setIsFriendsListOpen(false)} />

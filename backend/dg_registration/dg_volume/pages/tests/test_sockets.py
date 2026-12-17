@@ -162,6 +162,11 @@ class OnlineGameTests(TransactionTestCase):
         self.assertEqual(result.winner, "p2")
         loser = await sync_to_async(UserProfile.objects.get)(user__username="p1")
         self.assertEqual((loser.loss, loser.wins), (1, 0))
+        # The player still there is told how their rating moved.
+        winner_role = "user1" if state["paddles"]["user1"]["name"] == "p2" else "user2"
+        self.assertEqual(state["ratings"][winner_role]["delta"],
+                         result.player1_delta if result.player1 == "p2" else result.player2_delta)
+        self.assertGreater(state["ratings"][winner_role]["delta"], 0)
         await p2.disconnect()
 
     async def test_can_queue_again_while_opponent_still_sees_the_result(self):
@@ -175,6 +180,65 @@ class OnlineGameTests(TransactionTestCase):
         state = await latest(again, 0.5)
         self.assertEqual({state["paddles"]["user1"]["name"], state["paddles"]["user2"]["name"]}, {"p1", "p3"})
         for c in (again, p2, p3):
+            await c.disconnect()
+
+    async def finish_match(self, p1, p2):
+        """Start a match and end it at once: the first player reaches the goal."""
+        await asyncio.sleep(4.3)
+        room = next(r for r in PongConsumer.rooms.values() if len(r['players']) == 2)
+        room['game_state']['scores']['user1'] = room['score_max']
+        for _ in range(30):
+            state = await latest(p1, 0.1)
+            if state and state.get("ratings"):
+                return room, state
+        self.fail("the result was never saved")
+
+    async def test_rematch_starts_when_both_ask(self):
+        p1 = await self.join("p1", 5)
+        p2 = await self.join("p2", 5)
+        room, state = await self.finish_match(p1, p2)
+        self.assertEqual((state["status"], state["match"]), ("finished", 1))
+        await p1.send_json_to({"type": "rematch"})
+        state = await latest(p2, 0.3)
+        self.assertEqual(state["status"], "finished")         # one ask is not enough
+        self.assertEqual(len(state["rematch"]), 1)
+        await p1.send_json_to({"type": "rematch"})            # asking twice changes nothing
+        await p2.send_json_to({"type": "rematch"})
+        state = await latest(p1, 0.3)
+        self.assertEqual(state["match"], 2)
+        self.assertEqual(state["scores"], {"user1": 0, "user2": 0})
+        self.assertNotIn("ratings", state)
+        self.assertEqual({state["paddles"]["user1"]["name"], state["paddles"]["user2"]["name"]}, {"p1", "p2"})
+        # The rematch is a real match: it ends and is recorded like the first.
+        _, state = await self.finish_match(p1, p2)
+        self.assertEqual(state["match"], 2)
+        self.assertEqual(await sync_to_async(GameResult.objects.count)(), 2)
+        for c in (p1, p2):
+            await c.disconnect()
+
+    async def test_no_rematch_once_the_opponent_left(self):
+        p1 = await self.join("p1", 5)
+        p2 = await self.join("p2", 5)
+        room, _ = await self.finish_match(p1, p2)
+        await p2.disconnect()
+        state = await latest(p1, 0.3)
+        self.assertTrue(state["opponent_left"])
+        await p1.send_json_to({"type": "rematch"})
+        self.assertIsNone(await latest(p1, 0.3))              # ignored: nothing new is sent
+        self.assertEqual((room['game_state']['status'], room['matches']), ("finished", 1))
+        self.assertEqual(await sync_to_async(GameResult.objects.count)(), 1)
+        await p1.disconnect()
+
+    async def test_rematch_only_after_a_finished_match(self):
+        p1 = await self.join("p1", 5)
+        p2 = await self.join("p2", 5)
+        await asyncio.sleep(0.2)
+        for c in (p1, p2):
+            await c.send_json_to({"type": "rematch"})
+        state = await latest(p1, 0.3)
+        self.assertEqual(state.get("match"), 1)
+        self.assertFalse(state.get("rematch"))
+        for c in (p1, p2):
             await c.disconnect()
 
     async def test_second_tab_cannot_join_a_live_match(self):

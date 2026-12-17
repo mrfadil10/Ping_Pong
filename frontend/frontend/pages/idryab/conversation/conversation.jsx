@@ -1,4 +1,3 @@
-import React from 'react';
 import './conversation.css';
 import { Link } from 'react-router-dom';
 import Avatar from "../../../components/Avatar";

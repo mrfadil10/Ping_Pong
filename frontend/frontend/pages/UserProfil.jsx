@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useData } from "../DatasContext";
 import api from "../api";
 import { useParams, useNavigate } from "react-router-dom";
@@ -49,7 +49,7 @@ function UserProfil() {
         return (
             <div className="userprofil_full">
                 <div className="user-not-found">
-                    <h2>Player "{username}" not found</h2>
+                    <h2>Player “{username}” not found</h2>
                     <button type="button" onClick={() => navigate("/Profil")}>Back to Profil</button>
                 </div>
             </div>

@@ -6,11 +6,12 @@ import "../GameCss/App.css";
 
 /**
  * A match played in this browser (solo, local or tournament).
- * left / right: { name, avatar }; mode: "solo" | "local"; onEnd({ winner: 1 | 2, score }).
+ * left / right: { name, avatar }; mode: "solo" | "local"; level: the bot level (solo);
+ * onEnd({ winner: 1 | 2, score }).
  */
-export default function LocalMatch({ left, right, mode = "local", goal, table, onEnd, leave = true }) {
+export default function LocalMatch({ left, right, mode = "local", goal, table, level, onEnd, leave = true }) {
     const canvasRef = useRef(null);
-    const { phase, togglePause, hold } = useLocalPong({ canvasRef, mode, goal, table, onEnd });
+    const { phase, togglePause, hold } = useLocalPong({ canvasRef, mode, goal, table, level, onEnd });
     const solo = mode === "solo";
 
     const controls = solo

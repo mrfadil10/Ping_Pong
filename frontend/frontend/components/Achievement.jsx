@@ -1,4 +1,3 @@
-import React from "react";
 import "../style/Achievement.css";
 import { ACHIEVEMENTS, unlockedCount, isEarned } from "./achievements";
 

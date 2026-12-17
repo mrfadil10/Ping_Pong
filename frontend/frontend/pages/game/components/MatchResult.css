@@ -183,3 +183,27 @@
     box-shadow: 0 0 20px var(--tone-glow);
 }
 .mr-action.is-primary:hover{ filter: brightness(1.1); background: var(--tone); }
+.mr-action:disabled,
+.mr-action:disabled:hover{
+    cursor: default;
+    filter: none;
+    transform: none;
+    background: transparent;
+    border-style: dashed;
+    color: var(--text-secondary);
+    box-shadow: none;
+}
+
+.mr-rating{
+    margin: 4px 0 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    font-size: 16px;
+}
+.mr-rating strong{ color: var(--text-primary); font-family: var(--font-display); font-size: 18px; }
+.mr-delta{ font-family: var(--font-display); font-weight: 800; font-size: 16px; }
+.mr-delta.is-up{ color: var(--accent-cyan); }
+.mr-delta.is-down{ color: #ff6b9a; }

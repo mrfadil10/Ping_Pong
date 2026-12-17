@@ -83,6 +83,7 @@
 .stat-sub { font-size: 14px; color: var(--text-secondary); }
 .stat-tile.is-win .stat-value { color: var(--accent-cyan); }
 .stat-tile.is-loss .stat-value { color: #ff6b9a; }
+.stat-tile.is-rating .stat-value { color: var(--accent-yellow); }
 .stat-tiles.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .stat-tiles.is-compact .stat-tile { padding: 10px 14px; }
 .stat-tiles.is-compact .stat-value { font-size: 24px; }
@@ -197,4 +198,27 @@
 
 @media (pointer: coarse) {
     .stats-snapshot .form-chip { width: 40px; height: 40px; }
+}
+
+/* ---------- Tournaments hosted ---------- */
+.stats-tournaments { margin-top: 16px; }
+.stats-tn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.stats-tn-head h2 { margin: 0; }
+.stats-tn-new { color: var(--accent-cyan); font-weight: 700; text-decoration: none; }
+.stats-tn-new:hover { color: var(--accent-yellow); text-decoration: underline; }
+.stats-tn-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.stats-tn-list li {
+    display: grid;
+    grid-template-columns: minmax(120px, auto) 1fr auto;
+    align-items: baseline;
+    gap: 4px 14px;
+    padding: 10px 14px;
+    background: var(--surface-muted);
+    clip-path: var(--cyber-clip-sm);
+}
+.stats-tn-champ { font-weight: 700; color: var(--accent-yellow); }
+.stats-tn-final { color: var(--text-primary); }
+.stats-tn-meta { color: var(--text-secondary); font-size: 14px; white-space: nowrap; }
+@media (max-width: 640px) {
+    .stats-tn-list li { grid-template-columns: 1fr; }
 }

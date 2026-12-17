@@ -14,9 +14,30 @@ export const COURT_H = 500;
 const STEP_MS = 20;
 const PADDLE = { w: 10, h: 100, margin: 5, speed: 5 };
 const BALL = { r: 10, speed: 5, maxSpeed: 9, speedUp: 1.05 };   // each hit is 5% faster
-// The bot is slower than a player, only reacts once the ball is in its half, and aims
-// a little off each time, so a rally can be won by placing the ball well.
-const BOT = { speed: 4, reactsAt: 0.5, error: 0.9 };
+// Bot levels. speed: pixels per step (a player moves 5); reactsAt: how far across the court
+// (0 = your paddle, 1 = its own) the ball must be before it moves; error: how far off it
+// aims, as a share of half the paddle; predict: whether it works out where the ball will
+// arrive after wall bounces, instead of following the ball's height. An error above 1.2 means
+// it sometimes aims past its paddle's edge and misses. Tuned by simulation so that each level
+// clearly beats the one below it, and a good player can still beat Hard.
+export const BOT_LEVELS = {
+    easy: { label: "Easy", speed: 2.5, reactsAt: 0.65, error: 1.2, predict: false },
+    normal: { label: "Normal", speed: 4, reactsAt: 0.5, error: 0.9, predict: false },
+    hard: { label: "Hard", speed: 4.5, reactsAt: 0.35, error: 1.5, predict: true },
+};
+export const DEFAULT_BOT = "normal";
+const BOT_KEY = "pp_bot_level";
+
+/** The bot level last picked in the game menu (kept in this browser). */
+export function savedBotLevel() {
+    try {
+        const v = localStorage.getItem(BOT_KEY);
+        return v in BOT_LEVELS ? v : DEFAULT_BOT;
+    } catch { return DEFAULT_BOT; }
+}
+export function saveBotLevel(level) {
+    try { localStorage.setItem(BOT_KEY, level); } catch { /* private mode: not remembered */ }
+}
 const SERVE_MS = 1000;        // pause after each point
 const COUNTDOWN = [3, 2, 1, "GO!"];
 const COUNTDOWN_STEP_MS = 1000;
@@ -40,6 +61,7 @@ function newMatch() {
         ball: { x: COURT_W / 2, y: COURT_H / 2, vx: 0, vy: 0 },
         trail: [],
         botAim: 0,
+        bot: null,                    // a BOT_LEVELS entry in solo mode
         sounds: [],                   // effects raised by the last steps, played after them
     };
 }
@@ -54,7 +76,16 @@ function serve(m, towards) {
 
 // Where on its paddle the bot tries to meet the ball: off by up to `error` of half the paddle.
 function newBotAim(m) {
-    m.botAim = (Math.random() * 2 - 1) * (PADDLE.h / 2) * BOT.error;
+    m.botAim = (Math.random() * 2 - 1) * (PADDLE.h / 2) * (m.bot?.error ?? 0);
+}
+
+// The height at which the ball will reach x, folding its path back at the top and bottom walls.
+function arrivalY(ball, x) {
+    if (ball.vx <= 0) return ball.y;
+    const y = ball.y + ((x - ball.x) / ball.vx) * ball.vy;
+    const lo = BALL.r, span = COURT_H - 2 * BALL.r;
+    const t = (((y - lo) % (2 * span)) + 2 * span) % (2 * span);
+    return lo + (t <= span ? t : 2 * span - t);
 }
 
 const clampPaddle = (y) => Math.max(0, Math.min(COURT_H - PADDLE.h, y));
@@ -72,7 +103,8 @@ function hits(ball, paddle) {
     return ball.y + BALL.r > paddle.y && ball.y - BALL.r < paddle.y + PADDLE.h;
 }
 
-function step(m, held, bot) {
+function step(m, held) {
+    const bot = m.bot;
     if (m.phase === "countdown" || m.phase === "serve") {
         m.timer -= STEP_MS;
         if (m.timer <= 0) {
@@ -91,11 +123,12 @@ function step(m, held, bot) {
     };
     move(m.p1, "p1");
     if (bot) {
-        const coming = m.ball.vx > 0 && m.ball.x > COURT_W * BOT.reactsAt;
-        const target = coming ? m.ball.y + m.botAim : COURT_H / 2;
+        const coming = m.ball.vx > 0 && m.ball.x > COURT_W * bot.reactsAt;
+        const ballY = bot.predict ? arrivalY(m.ball, m.p2.x - BALL.r) : m.ball.y;
+        const target = coming ? ballY + m.botAim : COURT_H / 2;
         const centre = m.p2.y + PADDLE.h / 2;
         const delta = target - centre;
-        if (Math.abs(delta) > 6) m.p2.y = clampPaddle(m.p2.y + Math.sign(delta) * Math.min(BOT.speed, Math.abs(delta)));
+        if (Math.abs(delta) > 6) m.p2.y = clampPaddle(m.p2.y + Math.sign(delta) * Math.min(bot.speed, Math.abs(delta)));
     } else {
         move(m.p2, "p2");
     }
@@ -150,11 +183,11 @@ function draw(ctx, m, theme) {
 
 /**
  * canvasRef: the <canvas> to draw on (800x500).
- * mode: "solo" (right paddle is the bot) or "local".
+ * mode: "solo" (right paddle is the bot) or "local"; level: a BOT_LEVELS key for solo.
  * onEnd({ winner: 1 | 2, score: [p1, p2] }) is called once when someone reaches `goal`.
  * Returns { score, phase, togglePause, hold(player, direction, isDown) }.
  */
-export default function useLocalPong({ canvasRef, mode = "local", goal = 5, table = "black", onEnd }) {
+export default function useLocalPong({ canvasRef, mode = "local", goal = 5, table = "black", level = DEFAULT_BOT, onEnd }) {
     const [score, setScore] = useState([0, 0]);
     const [phase, setPhase] = useState("countdown");
     const matchRef = useRef(null);
@@ -189,6 +222,7 @@ export default function useLocalPong({ canvasRef, mode = "local", goal = 5, tabl
         const bot = mode === "solo";
         const pressed = new Set();
         const m = newMatch();
+        if (bot) m.bot = BOT_LEVELS[level] || BOT_LEVELS[DEFAULT_BOT];
         matchRef.current = m;
         let frame = 0;
         let last = performance.now();
@@ -210,7 +244,7 @@ export default function useLocalPong({ canvasRef, mode = "local", goal = 5, tabl
             while (acc >= STEP_MS) {
                 acc -= STEP_MS;
                 readHeld();
-                const scorer = step(m, heldRef.current, bot);
+                const scorer = step(m, heldRef.current);
                 if (scorer !== null) {
                     setScore([...m.score]);
                     if (m.score[scorer] >= goal) {
@@ -268,7 +302,7 @@ export default function useLocalPong({ canvasRef, mode = "local", goal = 5, tabl
             document.removeEventListener("visibilitychange", onVisibility);
             if (matchRef.current === m) matchRef.current = null;
         };
-    }, [canvasRef, mode, goal, table, togglePause]);
+    }, [canvasRef, mode, goal, table, level, togglePause]);
 
     return { score, phase, togglePause, hold };
 }

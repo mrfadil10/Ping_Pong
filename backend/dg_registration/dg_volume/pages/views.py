@@ -3,7 +3,7 @@ from django.contrib.auth.models import User
 from rest_framework import generics
 from .serializers import UserSerializer, UserProfileSerializer
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from .models import UserProfile, PrivateMessageModel, Conversation, Notifications, VerificationCode, GameResult, BlockedList
+from .models import UserProfile, PrivateMessageModel, Conversation, Notifications, VerificationCode, GameResult, BlockedList, Tournament
 from .serializers import UserProfileSerializer, GameResultSerializer
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -34,7 +34,8 @@ from asgiref.sync import sync_to_async
 from django.db.models import Case, IntegerField, Q, When
 from django.db.models.functions import Length
 from .google_auth import GoogleAuthError, user_for_google, verify_id_token
-from .stats import rename_in_history, summary as stats_summary
+from .tournaments import Invalid, as_dict as tournament_dict, clean_tournament
+from .stats import PLACEMENT_GAMES, is_ranked, ranked_profiles, rename_in_history, summary as stats_summary
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
@@ -610,46 +611,46 @@ class GameResultView(APIView):
 
 
 
-LEADERBOARD_FIELDS = ('username', 'profile_image', 'level', 'score', 'wins', 'loss')
-
-
 def leaderboard_rows(profiles):
-    return [
-        {
+    rows, rank, prev = [], 0, None
+    for i, p in enumerate(profiles):
+        ranked = is_ranked(p.total_game)
+        if ranked and p.score != prev:
+            rank, prev = i + 1, p.score      # players on the same rating share a rank
+        rows.append({
             'username': p.user.username,
             'profile_image': p.profile_image.url if p.profile_image else None,
             'level': p.level,
-            'score': p.score,
+            'rating': p.score,
             'wins': p.wins,
             'loss': p.loss,
-        }
-        for p in profiles
-    ]
-
-
-def ranked_profiles():
-    return (UserProfile.objects.select_related('user')
-            .filter(user__is_active=True, is_deleted=False)
-            .order_by('-score', 'user__username'))
+            'games': p.total_game,
+            'ranked': ranked,
+            'rank': rank if ranked else None,
+            'placement_left': max(0, PLACEMENT_GAMES - p.total_game),
+        })
+    return rows
 
 
 class LeaderboardView(APIView):
     # Signed-in players only, and only what the table shows: no friend or block lists.
+    # Ranked players come first, by rating; players still in placement follow.
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        return Response(leaderboard_rows(ranked_profiles()))
+        ranked = ranked_profiles().filter(total_game__gte=PLACEMENT_GAMES)
+        placing = ranked_profiles().filter(total_game__lt=PLACEMENT_GAMES).order_by('-total_game', 'user__username')
+        return Response(leaderboard_rows(ranked) + leaderboard_rows(placing))
 
 
 class LeaderboardTopView(APIView):
-    # The home page's podium preview: open to visitors, so it names only players
-    # who have finished at least one match and shares nothing beyond the podium.
+    # The home page's podium preview: open to visitors, so it lists only ranked players
+    # and nothing beyond the podium.
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def get(self, request):
-        top = ranked_profiles().filter(total_game__gt=0)[:3]
-        return Response(leaderboard_rows(top))
+        return Response(leaderboard_rows(ranked_profiles().filter(total_game__gte=PLACEMENT_GAMES)[:3]))
 
 #------------------------------------------------------------------------#
 
@@ -673,6 +674,8 @@ class AnonymizeDataView(APIView):
         with transaction.atomic():
             user.save()
             rename_in_history(old_username, user.username)
+            # Tournament brackets hold names the player typed (often their own); drop them.
+            Tournament.objects.filter(host=user).delete()
 
         return clear_auth_cookies(Response({'message': 'Your data has been anonymized.'}, status=200))
 
@@ -713,7 +716,7 @@ class ExportDataView(APIView):
                 'has_password': user.has_usable_password(),
             },
             'profile': {
-                'level': profile.level, 'xp_percent': profile.percent, 'score': profile.score,
+                'level': profile.level, 'xp_percent': profile.percent, 'rating': profile.score,
                 'wins': profile.wins, 'losses': profile.loss, 'games': profile.total_game,
                 'profile_image': profile.profile_image.name if profile.profile_image else None,
             },
@@ -721,13 +724,15 @@ class ExportDataView(APIView):
             'blocked': sorted(BlockedList.objects.filter(blocker=profile).values_list('blocked__user__username', flat=True)),
             'matches': [
                 {'date': g.created_at, 'player1': g.player1, 'player2': g.player2, 'winner': g.winner,
-                 'score': f"{g.player1_score}-{g.player2_score}"}
+                 'score': f"{g.player1_score}-{g.player2_score}",
+                 'rating_change': g.player1_delta if g.player1 == name else g.player2_delta}
                 for g in games
             ],
             'messages_sent': [
                 {'to': m.receiver.user.username if m.receiver else None, 'at': m.timestamp, 'text': m.content}
                 for m in messages
             ],
+            'tournaments_hosted': [tournament_dict(t) for t in Tournament.objects.filter(host=user)],
         }
         response = Response(data)
         response['Content-Disposition'] = f'attachment; filename="ping-pong-data-{name}.json"'
@@ -923,3 +928,25 @@ class GoogleLoginView(APIView):
         if not user.is_active:
             return Response({'error': 'This account is disabled.'}, status=status.HTTP_403_FORBIDDEN)
         return login_response(user)
+
+
+class TournamentsView(APIView):
+    """The signed-in player's finished tournaments (newest first), and saving a new one."""
+    permission_classes = [IsAuthenticated]
+    LIMIT = 10
+
+    def get(self, request):
+        rows = Tournament.objects.filter(host=request.user)[:self.LIMIT]
+        return Response({
+            'total': Tournament.objects.filter(host=request.user).count(),
+            'results': [tournament_dict(t) for t in rows],
+        })
+
+    def post(self, request):
+        try:
+            goal, players, matches, champion = clean_tournament(request.data)
+        except Invalid as e:
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        t = Tournament.objects.create(host=request.user, goal=goal, players=players,
+                                      matches=matches, champion=champion)
+        return Response(tournament_dict(t), status=status.HTTP_201_CREATED)

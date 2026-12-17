@@ -6,8 +6,12 @@ import { useData } from "../../DatasContext";
 
 const DEBOUNCE_MS = 180;
 
-/** Find a player by name: suggestions as you type, arrows to move, Enter to open. "/" focuses it. */
-export default function PlayerSearch() {
+/**
+ * Find a player by name: suggestions as you type, arrows to move, Enter to open. "/" focuses it.
+ * autoFocus: focus on mount (the phone search panel); onClose: called when the player is done
+ * (Escape on an empty box, or after opening a profile).
+ */
+export default function PlayerSearch({ autoFocus = false, onClose }) {
     const [query, setQuery] = useState("");
     const [results, setResults] = useState([]);
     const [status, setStatus] = useState("idle"); // idle | loading | done | error
@@ -32,6 +36,8 @@ export default function PlayerSearch() {
         }, DEBOUNCE_MS);
         return () => { clearTimeout(timer); controller.abort(); };
     }, [query]);
+
+    useEffect(() => { if (autoFocus) inputRef.current?.focus(); }, [autoFocus]);
 
     // "/" anywhere (outside a text field) jumps to the search box.
     useEffect(() => {
@@ -61,6 +67,7 @@ export default function PlayerSearch() {
         setResults([]);
         setOpen(false);
         inputRef.current?.blur();
+        onClose?.();
     };
 
     const onKeyDown = (e) => {
@@ -74,7 +81,7 @@ export default function PlayerSearch() {
             const pick = results[active] || results.find((r) => r.username.toLowerCase() === query.trim().toLowerCase()) || results[0];
             if (pick) { e.preventDefault(); go(pick.username); }
         } else if (e.key === "Escape") {
-            if (open) { e.preventDefault(); setOpen(false); } else { setQuery(""); inputRef.current?.blur(); }
+            if (open && query) { e.preventDefault(); setOpen(false); } else { setQuery(""); inputRef.current?.blur(); onClose?.(); }
         }
     };
 

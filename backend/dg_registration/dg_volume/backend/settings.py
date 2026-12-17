@@ -61,11 +61,14 @@ REST_FRAMEWORK = {
     },
 }
 
+# Redis: the "redis" service in docker compose; CI points this at its own Redis.
+REDIS_HOST = os.getenv('REDIS_HOST', 'redis')
+
 # Shared cache (rate-limit counters) in the Redis service that Channels already uses.
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": "redis://redis:6379/1",
+        "LOCATION": f"redis://{REDIS_HOST}:6379/1",
     }
 }
 
@@ -178,7 +181,7 @@ CHANNEL_LAYERS = {
     'default': {
         'BACKEND': 'channels_redis.core.RedisChannelLayer',
         'CONFIG': {
-            "hosts": [('redis', 6379)],
+            "hosts": [(REDIS_HOST, 6379)],
         },
     },
 }

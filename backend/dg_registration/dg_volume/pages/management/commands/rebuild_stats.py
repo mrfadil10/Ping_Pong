@@ -1,25 +1,23 @@
 from django.core.management.base import BaseCommand
 
 from pages.models import UserProfile
-from pages.stats import rebuild
+from pages.stats import replay
 
 
 class Command(BaseCommand):
-    help = "Recompute every player's counters (wins, streaks, level, score...) from their match history."
-
-    def add_arguments(self, parser):
-        parser.add_argument('usernames', nargs='*', help='Only these players (default: everyone).')
+    help = ("Recompute every player's counters (wins, streaks, level, rating...) by replaying "
+            "all matches in order. Ratings depend on opponents, so everyone is rebuilt together.")
 
     def handle(self, *args, **options):
-        profiles = UserProfile.objects.select_related('user')
-        if options['usernames']:
-            profiles = profiles.filter(user__username__in=options['usernames'])
+        before = {p.user.username: (p.wins, p.loss, p.total_game, p.score)
+                  for p in UserProfile.objects.select_related('user')}
+        after = replay()
         changed = 0
-        for profile in profiles:
-            before = (profile.wins, profile.loss, profile.total_game)
-            stats = rebuild(profile)
-            if before != (stats['wins'], stats['loss'], stats['total_game']):
+        for name, s in after.items():
+            now = (s['wins'], s['loss'], s['total_game'], s['score'])
+            if before.get(name) != now:
                 changed += 1
-                self.stdout.write(f"{profile.user.username}: {before[2]} games {before[0]}W/{before[1]}L"
-                                  f" -> {stats['total_game']} games {stats['wins']}W/{stats['loss']}L")
-        self.stdout.write(self.style.SUCCESS(f"Rebuilt {profiles.count()} profiles, {changed} changed."))
+                b = before.get(name)
+                self.stdout.write(f"{name}: {b[2]} games {b[0]}W/{b[1]}L rating {b[3]}"
+                                  f" -> {now[2]} games {now[0]}W/{now[1]}L rating {now[3]}")
+        self.stdout.write(self.style.SUCCESS(f"Rebuilt {len(after)} profiles, {changed} changed."))

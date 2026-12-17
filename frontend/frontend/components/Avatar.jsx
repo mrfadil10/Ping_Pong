@@ -14,7 +14,7 @@ const PALETTE = [
   ["#4ade80", "#0f3320"],
 ];
 
-export function avatarUrl(path) {
+function avatarUrl(path) {
   if (!path || typeof path !== "string" || path === "undefined" || path === "null") return null;
   if (DEFAULT_MARKERS.some((m) => path.includes(m))) return null;
   if (/^(https?:|data:|blob:)/.test(path)) return path;
@@ -36,7 +36,7 @@ function initialsOf(name) {
   return (clean.slice(0, 2) || "?").toUpperCase();
 }
 
-export function initialsAvatar(name) {
+function initialsAvatar(name) {
   const [fg, bg] = PALETTE[hash(String(name || "?")) % PALETTE.length];
   const text = initialsOf(name);
   const svg =
